@@ -8425,6 +8425,7 @@ var boardTitle = null;
         spr.renderOrder = 40; spr.visible = false; scene.add(spr);
         var S = { spr: spr, g: g, t: instant ? 1 : 0, landed: false, sc: sc, onLand: onLand, rest: 1.45 * sc, size: 1.55 * sc, crown: null, cprog: 0, idx: idx, color: m.color };
         CER.sprites.push(S);
+        try { var __sa0 = ZST && ZST.anchors[idx]; if (__sa0) { S.anchor = __sa0; S.rest = S.size * 0.5 + 0.1; } } catch (e) {}
         __zkEmblemImage(m, function (img) { var c = document.createElement('canvas'); c.width = c.height = 256; c.getContext('2d').drawImage(img, 0, 0, 256, 256); var tx = new THREE.CanvasTexture(c); mat.map = tx; mat.needsUpdate = true; spr.visible = true; });
         return S;
       }
@@ -8450,11 +8451,12 @@ var boardTitle = null;
         } catch (e) {}
         try { __zkBtnTick(dt, now); __zkHintEmb(); } catch (e) {}
         try { __zkFinaleFrame(dt, now); } catch (e) {}
+        try { __zkStageFrame(dt, now); } catch (e) {}
         try { __zkFx2Frame(dt); } catch (e) {}
         try { __zkPostFrame(); } catch (e) {}
         if (!CER.sprites.length && !CER.fx.length && !CER.conf && !CER.orbit) return;
         for (var i = 0; i < CER.sprites.length; i++) {
-          var S = CER.sprites[i], fr = S.g.userData.screenFrame; if (!fr) continue;
+          var S = CER.sprites[i], fr = S.anchor || S.g.userData.screenFrame; if (!fr) continue;
           fr.getWorldPosition(__zkV); var rest = __zkV.y + S.rest;
           if (S.t < 1) S.t = Math.min(1, S.t + dt / 0.95);
           var u = S.t, drop = (1 - __zkBounce(u)) * 7;
@@ -8484,6 +8486,7 @@ var boardTitle = null;
         CER.on = false; CER.orbit = false; clearTimeout(CER.timer);
         CER.sprites.forEach(function (S) { scene.remove(S.spr); if (S.spr.material.map) S.spr.material.map.dispose(); S.spr.material.dispose(); if (S.crown) { scene.remove(S.crown); S.crown.material.dispose(); } if (S.cup) scene.remove(S.cup); if (S.medal) { scene.remove(S.medal); if (S.medal.material.map) S.medal.material.map.dispose(); S.medal.material.dispose(); } });
         try { __zkFinaleStop(); FIN.ended = true; } catch (e) {}
+        try { __zkStageClear(); } catch (e) {}
         CER.sprites = []; CER.fx.forEach(function (f) { scene.remove(f.sp); }); CER.fx = [];
         if (CER.conf) { scene.remove(CER.conf.pts); CER.conf.pts.geometry.dispose(); CER.conf = null; }
         var c = document.getElementById('zkCer'); if (c) c.classList.remove('on');
@@ -8583,6 +8586,196 @@ var boardTitle = null;
         document.addEventListener('keydown', onKey, true);
         el.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('.skip')) { finish(); return; } if (phase === 1) goCalc(); else finish(); });
       }
+      // ===== 3D G'OLIBLAR MINBARI (v95) =====
+      // Alohida "studiya" sahnasi: 1-2-3 minbar, o'rin raqamlari, nur dastalari, 3D medal va kubok.
+      // Har qanday xatoda yoki localStorage.zk_stage3d = '0' bo'lsa, avvalgi marosim ishlayveradi.
+      var ZST = null, __zkSV = new THREE.Vector3();
+      function __zkStageOn() { try { return localStorage.getItem('zk_stage3d') !== '0'; } catch (e) { return true; } }
+      function __zkStageAnchor(idx) { return ZST && ZST.anchors[idx] ? ZST.anchors[idx] : null; }
+      var __ZKPL = { 1: { top: '#fff3b0', mid: '#f5b83a', dark: '#8a5a00', hex: 0xffc233, glow: 0xffd54a }, 2: { top: '#ffffff', mid: '#c4cfdd', dark: '#5a6676', hex: 0xdfe8f5, glow: 0xdfe8f5 }, 3: { top: '#ffd2a0', mid: '#cf8a4a', dark: '#6a3a12', hex: 0xe9a46a, glow: 0xe9a46a } };
+      function __zkStagePL(p) { return __ZKPL[p] || { top: '#cfe3ff', mid: '#7f9bc4', dark: '#3a4a66', hex: 0x7f9bc4, glow: 0x9fc4ff }; }
+      function __zkStageTex(w, h, draw) { var c = document.createElement('canvas'); c.width = w; c.height = h; var x = c.getContext('2d'); draw(x, w, h); return { cv: c, tex: new THREE.CanvasTexture(c) }; }
+      function __zkStageCam(t, cut) {
+        if (cut) { spherical.radius = t.r; spherical.phi = t.phi; spherical.theta = t.theta; target.set(t.tx, t.ty, t.tz); cameraAnim.active = false; updateCameraFromSpherical(); return; }
+        cameraAnim.start = { r: spherical.radius, phi: spherical.phi, theta: spherical.theta, tx: target.x, ty: target.y, tz: target.z };
+        cameraAnim.target = t; cameraAnim.active = true; cameraAnim.t = 0;
+      }
+      function __zkStageWide(cut) {
+        var S = ZST; if (!S) return; S.sway = false;
+        var asp = (camera && camera.aspect) || 1.78, need = ((S.halfW || 6) + 0.9) / (Math.tan(21 * Math.PI / 180) * asp * 0.9), r = Math.min(20, Math.max(15, need));
+        __zkStageCam({ r: r, phi: 1.2, theta: 0, tx: S.C.x, ty: S.C.y + 1.5, tz: S.C.z + 0.6 }, cut);
+      }
+      function __zkStageSway() { var S = ZST; if (!S) return; S.sway = true; S.swayBase = spherical.theta; }
+      function __zkStageShot(idx, place, win) {
+        var a = __zkStageAnchor(idx); if (!a) return null; a.getWorldPosition(__zkSV);
+        return { r: win ? 7.6 : 8.4, phi: 1.28, theta: place === 2 ? -0.3 : (place === 3 ? 0.3 : 0), tx: __zkSV.x, ty: __zkSV.y + 0.4, tz: __zkSV.z };
+      }
+      function __zkStageFlash() {
+        try {
+          var d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;background:#fff;opacity:1;z-index:9000;pointer-events:none;transition:opacity .9s ease';
+          document.body.appendChild(d); requestAnimationFrame(function () { requestAnimationFrame(function () { d.style.opacity = '0'; }); }); setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 1100);
+        } catch (e) {}
+      }
+      function __zkStageDrawPlate(sp) {
+        var c = sp.cv, x = c.getContext('2d'), W = c.width, H = c.height, pl = __zkStagePL(sp.place), has = sp.shown.length > 0, F = 'Montserrat, system-ui, sans-serif';
+        x.clearRect(0, 0, W, H);
+        var g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(255,255,255,.12)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+        var ng = x.createLinearGradient(0, 0, 0, H * 0.5); ng.addColorStop(0, pl.top); ng.addColorStop(0.55, pl.mid); ng.addColorStop(1, pl.dark);
+        x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = ng; x.font = '900 ' + Math.round(H * (has ? 0.42 : 0.62)) + 'px ' + F;
+        x.fillText(String(sp.place), W / 2, H * (has ? 0.3 : 0.5));
+        if (has) {
+          var nm = sp.shown.map(function (r) { return r.name; }).join(' & '), fs = Math.round(H * 0.13);
+          x.font = '800 ' + fs + 'px ' + F;
+          while (x.measureText(nm).width > W * 0.9 && fs > 14) { fs -= 2; x.font = '800 ' + fs + 'px ' + F; }
+          x.fillStyle = '#ffffff'; x.fillText(nm, W / 2, H * 0.66);
+          x.fillStyle = '#ffe08a'; x.font = '900 ' + Math.round(H * 0.11) + 'px ' + F; x.fillText(sp.shown[0].score + ' ball', W / 2, H * 0.84);
+        }
+        sp.tex.needsUpdate = true;
+      }
+      function __zkStageBuild(order, places) {
+        if (ZST) __zkStageClear(true);
+        if (!__zkStageOn() || !order || !order.length) return false;
+        try {
+          var root = new THREE.Group(); root.position.set(0, 0, -62); scene.add(root);
+          var S = ZST = { root: root, C: root.position.clone(), anchors: {}, specOf: {}, specs: [], awards: [], mats: [], geos: [], texs: [], t0: performance.now() * 0.001, sway: false, swayBase: 0, ring: null, ringPulse: 0 };
+          var env = (typeof __pkEnv !== 'undefined' && __pkEnv) ? __pkEnv : null;
+          var M = function (color, em, ei, me, ro) { var m = new THREE.MeshStandardMaterial({ color: color, emissive: em, emissiveIntensity: ei, metalness: env ? me : Math.min(me, 0.35), roughness: ro }); if (env) { m.envMap = env; m.envMapIntensity = 1; } S.mats.push(m); return m; };
+          var B = function (opts) { opts.fog = false; var m = new THREE.MeshBasicMaterial(opts); S.mats.push(m); return m; };
+          var G = function (g) { S.geos.push(g); return g; };
+          // zamin va nur halqalari
+          var floor = new THREE.Mesh(G(new THREE.CircleGeometry(13, 72)), M(0x0b1530, 0x0a1430, 0.6, 0.55, 0.38)); floor.rotation.x = -Math.PI / 2; floor.position.y = -0.01; root.add(floor);
+          var ring = new THREE.Mesh(G(new THREE.RingGeometry(8.9, 9.08, 96)), B({ color: 0xffc233, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.01; root.add(ring); S.ring = ring;
+          var ring2 = new THREE.Mesh(G(new THREE.RingGeometry(5.3, 5.38, 80)), B({ color: 0x8fb8ff, transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); ring2.rotation.x = -Math.PI / 2; ring2.position.y = 0.012; root.add(ring2);
+          // orqa fon
+          var bd = __zkStageTex(1024, 512, function (x, w, h) {
+            var g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#070b1c'); g.addColorStop(0.55, '#131a44'); g.addColorStop(1, '#2a1650'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+            var r = x.createRadialGradient(w / 2, h * 0.62, 10, w / 2, h * 0.62, w * 0.5); r.addColorStop(0, 'rgba(255,214,120,.38)'); r.addColorStop(0.5, 'rgba(120,90,255,.18)'); r.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = r; x.fillRect(0, 0, w, h);
+            for (var i = 0; i < 9; i++) { x.fillStyle = 'rgba(255,255,255,' + (0.025 + (i % 3) * 0.012) + ')'; x.fillRect(w * (0.06 + i * 0.105), 0, w * 0.035, h); }
+            x.fillStyle = 'rgba(255,255,255,.07)'; x.font = '900 150px Montserrat, system-ui, sans-serif'; x.textAlign = 'center'; x.fillText('ZAKOVAT', w / 2, h * 0.32);
+            x.fillStyle = 'rgba(255,213,74,.35)'; x.fillRect(0, h * 0.72, w, 3);
+          });
+          S.texs.push(bd.tex);
+          var back = new THREE.Mesh(G(new THREE.PlaneGeometry(36, 16)), B({ map: bd.tex })); back.position.set(0, 6.2, -7.2); root.add(back);
+          // minbar bosqichlari
+          var by = {}; order.forEach(function (r, i) { var p = places[i], k = p <= 3 ? p : 4; (by[k] = by[k] || []).push({ rec: r, place: p }); });
+          var specs = [], depth = 2.2, wOf = function (n) { return Math.max(2.5, n * 1.55 + 0.5); };
+          var s1 = by[1] ? { place: 1, x: 0, h: 2.7, w: wOf(by[1].length), list: by[1] } : null;
+          var s2 = by[2] ? { place: 2, x: 0, h: 1.95, w: wOf(by[2].length), list: by[2] } : null;
+          var s3 = by[3] ? { place: 3, x: 0, h: 1.45, w: wOf(by[3].length), list: by[3] } : null;
+          var w1 = s1 ? s1.w : 2.5, edgeL = w1 / 2, edgeR = w1 / 2;
+          if (s2) { s2.x = -(w1 / 2 + s2.w / 2 + 0.12); edgeL = -s2.x + s2.w / 2; }
+          if (s3) { s3.x = (w1 / 2 + s3.w / 2 + 0.12); edgeR = s3.x + s3.w / 2; }
+          [s1, s2, s3].forEach(function (s) { if (s) specs.push({ place: s.place, x: s.x, h: s.h, w: s.w, recs: s.list.map(function (o) { return o.rec; }) }); });
+          (by[4] || []).forEach(function (o, j) { var side = j % 2 ? 1 : -1, k = Math.floor(j / 2); specs.push({ place: o.place, x: side * (Math.max(edgeL, edgeR) + 1.35), z: k * 2.5, h: 0.6, w: 1.9, recs: [o.rec] }); });
+          S.halfW = Math.max.apply(null, specs.map(function (sp) { return Math.abs(sp.x) + sp.w / 2; }));
+          specs.forEach(function (sp) {
+            var pl = __zkStagePL(sp.place), g = new THREE.Group(); g.position.set(sp.x, 0, sp.z || 0); root.add(g); sp.g = g;
+            var topM = M(pl.hex, pl.hex, 0.35, 0.9, 0.22), sideM = M(0x15264a, 0x0e1c3c, 0.55, 0.45, 0.45), frontM = M(0x101d3a, 0x0c1832, 0.5, 0.3, 0.5);
+            var box = new THREE.Mesh(G(new THREE.BoxGeometry(sp.w, sp.h, depth)), [sideM, sideM, topM, sideM, frontM, sideM]); box.position.y = sp.h / 2; g.add(box);
+            var pw = sp.w * 0.9, ph = Math.min(sp.h * 0.86, 2.05), T = __zkStageTex(512, Math.max(128, Math.round(512 * ph / pw)), function () {});
+            sp.cv = T.cv; sp.tex = T.tex; S.texs.push(T.tex); sp.shown = [];
+            var plate = new THREE.Mesh(G(new THREE.PlaneGeometry(pw, ph)), B({ map: T.tex, transparent: true })); plate.position.set(0, sp.h * 0.5, depth / 2 + 0.012); g.add(plate);
+            __zkStageDrawPlate(sp);
+            var bm = B({ color: pl.glow, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+            var beam = new THREE.Mesh(G(new THREE.CylinderGeometry(0.45, 1.5, 9, 28, 1, true)), bm); beam.position.set(sp.x, sp.h + 4.5, (sp.z || 0) + 0.1); beam.visible = false; root.add(beam); sp.beam = beam; sp.beamOn = false;
+            var n = sp.recs.length; sp.win = sp.place === 1; sp.single = n === 1;
+            sp.recs.forEach(function (rec, j) { var a = new THREE.Object3D(); a.position.set(sp.x + (j - (n - 1) / 2) * 1.5, sp.h, (sp.z || 0) + 0.1); root.add(a); S.anchors[rec.index] = a; S.specOf[rec.index] = sp; });
+            g.scale.y = 0.001; g.visible = false; S.specs.push(sp);
+          });
+          // yoritish
+          [[0xffe6b0, 0.95, 0, 8, 7], [0x8fb8ff, 0.6, -8, 5, 4], [0xff9ad0, 0.5, 8, 5, 4]].forEach(function (L) { var l = new THREE.PointLight(L[0], L[1], 26, 2); l.position.set(L[2], L[3], L[4]); root.add(l); });
+          root.updateMatrixWorld(true);
+          __zkStageWide(true); __zkStageFlash();
+          return true;
+        } catch (e) { try { console.warn('zkStage:', e); } catch (x) {} try { __zkStageClear(true); } catch (y) {} return false; }
+      }
+      function __zkStageReveal(idx, place) {
+        var S = ZST, sp = S && S.specOf[idx]; if (!sp) return;
+        var rec = null; sp.recs.forEach(function (r) { if (r.index === idx) rec = r; });
+        if (rec && sp.shown.indexOf(rec) < 0) sp.shown.push(rec);
+        __zkStageDrawPlate(sp); sp.beamOn = true; S.ringPulse = 1;
+        try { var P = new THREE.Vector3(); S.anchors[idx].getWorldPosition(P); __zkFx(P, __zkStagePL(sp.place).glow, 3.4, 0.9); } catch (e) {}
+      }
+      function __zkStageMedal(place) {
+        var S = ZST, rib = { 1: 0xd8342c, 2: 0x2a5fd0, 3: 0x1f9150 }[place] || 0x888888, hex = __zkStagePL(place).hex, env = (typeof __pkEnv !== 'undefined' && __pkEnv) ? __pkEnv : null;
+        var out = new THREE.Group(), sw = new THREE.Group(); out.add(sw);
+        var G = function (g) { S.geos.push(g); return g; };
+        var coinM = new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: 0.4, metalness: env ? 0.9 : 0.35, roughness: 0.24, transparent: true }); if (env) { coinM.envMap = env; coinM.envMapIntensity = 1.2; } S.mats.push(coinM);
+        var ribM = new THREE.MeshBasicMaterial({ color: rib, side: THREE.DoubleSide, transparent: true, fog: false }); S.mats.push(ribM);
+        var coin = new THREE.Mesh(G(new THREE.CylinderGeometry(0.3, 0.3, 0.07, 40)), coinM); coin.rotation.x = Math.PI / 2; coin.position.y = -0.9; sw.add(coin);
+        var rim = new THREE.Mesh(G(new THREE.TorusGeometry(0.3, 0.03, 10, 40)), coinM); rim.position.set(0, -0.9, 0.04); sw.add(rim);
+        var NT = __zkStageTex(128, 128, function (x, w, h) { x.fillStyle = 'rgba(70,40,0,.9)'; x.font = '900 96px Montserrat, system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(place), w / 2, h / 2 + 4); });
+        S.texs.push(NT.tex);
+        var num = new THREE.Mesh(G(new THREE.PlaneGeometry(0.36, 0.36)), new THREE.MeshBasicMaterial({ map: NT.tex, transparent: true, fog: false })); S.mats.push(num.material); num.position.set(0, -0.9, 0.045); sw.add(num);
+        var rg = G(new THREE.PlaneGeometry(0.14, 0.8));
+        var rl = new THREE.Mesh(rg, ribM); rl.position.set(-0.175, -0.26, -0.01); rl.rotation.z = 0.45; sw.add(rl);
+        var rr = new THREE.Mesh(rg, ribM); rr.position.set(0.175, -0.26, -0.01); rr.rotation.z = -0.45; sw.add(rr);
+        out.traverse(function (o) { if (o.isMesh) o.renderOrder = 44; });
+        out.visible = false; scene.add(out); out.userData.sw = sw; return out;
+      }
+      function __zkStageAward(S, rec, place) {
+        var Z = ZST; if (!Z || !S || !S.anchor) return false;
+        var A = { S: S, place: place, t: 0, medal: null, cup: null, cupT: 0, cupDone: false };
+        S.anchor.getWorldPosition(__zkSV); A.base = __zkSV.clone();
+        var sp = Z.specOf[rec.index]; A.single = !sp || sp.single;
+        if (place <= 3) A.medal = __zkStageMedal(place);
+        if (place === 1) A.cup = __zkMakeCup();
+        Z.awards.push(A); return true;
+      }
+      function __zkStageFrame(dt, now) {
+        var Z = ZST; if (!Z) return;
+        var t = now - Z.t0;
+        Z.specs.forEach(function (sp, i) {
+          var u = Math.max(0, Math.min(1, (t - 0.25 - i * 0.22) / 0.9)), e = 1 + 2.70158 * Math.pow(u - 1, 3) + 1.70158 * Math.pow(u - 1, 2);
+          sp.g.visible = u > 0; sp.g.scale.y = Math.max(0.001, e);
+          var tg = sp.beamOn ? (sp.win ? 0.2 + 0.06 * Math.sin(now * 2.2) : 0.14) : 0, bo = sp.beam.material;
+          bo.opacity += (tg - bo.opacity) * Math.min(1, dt * 4); sp.beam.visible = bo.opacity > 0.004;
+        });
+        if (Z.ring) { Z.ringPulse = Math.max(0, Z.ringPulse - dt * 1.4); Z.ring.material.opacity = 0.5 + 0.4 * Z.ringPulse; var rs = 1 + 0.03 * Z.ringPulse; Z.ring.scale.set(rs, rs, rs); }
+        var cp = camera.position;
+        for (var i = 0; i < Z.awards.length; i++) {
+          var A = Z.awards[i], S = A.S; if (!S.landed) continue;
+          var sx = S.spr.position.x, sy = S.spr.position.y, sz = S.spr.position.z;
+          if (A.medal) {
+            A.t = Math.min(1, A.t + dt / 0.9); var drop = (1 - __zkBounce(A.t)) * 4.5, s = S.size * 0.62, m = A.medal;
+            var dx = cp.x - sx, dy = cp.y - sy, dz = cp.z - sz, dl = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
+            m.visible = true; m.position.set(sx + dx / dl * 0.5, sy + S.size * 0.25 + drop + dy / dl * 0.5, sz + dz / dl * 0.5); m.scale.set(s, s, s); m.lookAt(cp);
+            m.userData.sw.rotation.z = Math.sin(now * 2.6 + i) * 0.07 * (0.35 + 0.65 * (1 - A.t));
+          }
+          if (A.cup) {
+            A.cupT = Math.min(1, A.cupT + dt / 1.25); var u2 = A.cupT, eb = 1 + 2.70158 * Math.pow(u2 - 1, 3) + 1.70158 * Math.pow(u2 - 1, 2), cs = 0.85 * (S.sc || 1), c = A.cup;
+            c.visible = true; c.position.set(A.base.x + (A.single ? 1.0 : 0), A.base.y + 6 * (1 - eb), A.base.z + 0.75); c.scale.set(cs, cs, cs); c.rotation.y += dt * 1.2;
+            if (!A.cupDone && A.cupT >= 1) { A.cupDone = true; Z.ringPulse = 1; try { var cpos = c.position.clone(); cpos.y += 0.5; __zkFx(cpos, 0xffd54a, 3.4, 0.9); __zkConfBurst(cpos, [0xffd54a, 0xfff3b0, 0xffffff], 70); } catch (e) {} }
+          }
+        }
+        if (Z.sway && !cameraAnim.active) { spherical.theta = Z.swayBase + Math.sin(now * 0.5) * 0.3; updateCameraFromSpherical(); }
+      }
+      function __zkStageClear(quiet) {
+        var S = ZST; if (!S) return; ZST = null;
+        try { S.awards.forEach(function (A) { if (A.medal) scene.remove(A.medal); if (A.cup) scene.remove(A.cup); }); } catch (e) {}
+        try { scene.remove(S.root); } catch (e) {}
+        try { S.geos.forEach(function (g) { g.dispose(); }); S.mats.forEach(function (m) { m.dispose(); }); S.texs.forEach(function (t) { t.dispose(); }); } catch (e) {}
+        if (!quiet) { try { animateCameraToDefault(); } catch (e) {} }
+      }
+      // ===== Oxirgi guruh natijasi e'lon qilinib bo'lgach yakuniy natijalar boshlanadi (v95) =====
+      function __zkFinalBusy() {
+        try {
+          var c = document.getElementById('zqCC'); if (c && c.classList.contains('on')) return true;
+          var fo = document.getElementById('feedbackOverlay'); if (fo && fo.classList.contains('zkAns') && getComputedStyle(fo).display !== 'none') return true;
+          if (typeof __zkHold !== 'undefined' && __zkHold && __zkHold.on) return true;
+        } catch (e) {}
+        return false;
+      }
+      function __zkFinalGate(cb) {
+        var t0 = Date.now(), calm = 0, fired = false;
+        function go() { if (fired) return; fired = true; setTimeout(cb, 900); }
+        (function poll() {
+          if (fired) return;
+          calm = __zkFinalBusy() ? 0 : calm + 1;
+          if ((calm >= 4 && Date.now() - t0 > 1600) || Date.now() - t0 > 25000) { try { if (window.__zkNarrGate) window.__zkNarrGate(go, 12000); else go(); } catch (e) { go(); } return; }
+          setTimeout(poll, 250);
+        })();
+      }
       function __zkCeremonyStart(ranking, done) {
         if (!ranking || !ranking.length || !podiumGroup.children.length) return false;
         __zkEmDom(); __zkCeremonyClear(); CER.on = true; CER.auto = true; CER.skipped = false; CER.step = -1; CER.done = done;
@@ -8590,6 +8783,7 @@ var boardTitle = null;
         CER.places = CER.order.map(function (r) { var p = 1; ranking.forEach(function (o) { if (o.score > r.score) p++; }); return p; });
         document.getElementById('zkCerAuto').textContent = '⏸ Qo‘lda';
         var __skipIntro = !!window.__zkResCalcDone; window.__zkResCalcDone = false; __zkCerPanel(true, __skipIntro ? '' : 'NATIJALAR HISOBLANMOQDA…'); document.getElementById('zkCer').querySelector('.zkCtl').style.display = 'none';
+        try { __zkStageBuild(CER.order, CER.places); } catch (e) {}
         try { animateCameraToWinnersStage(); } catch (e) {}
         if (!__skipIntro) __zkDrumRoll(2.6); CER.timer = setTimeout(function () { var cx = document.getElementById('zkCer'); cx.querySelector('.zkCtl').style.display = 'flex'; __zkCerNext(); }, __skipIntro ? 900 : 2800);
         return true;
@@ -8601,14 +8795,16 @@ var boardTitle = null;
         var rec = CER.order[CER.step], idx = rec.index, g = podiumGroup.children[idx], place = CER.places[CER.step], win = place === 1, lastStep = CER.step === CER.order.length - 1, tied = CER.order.filter(function (o) { return o.score === rec.score; }).length, m = __zkMetaOf(idx);
         if (!g || !g.userData.screenFrame) { __zkCerNext(); return; }
         var P = new THREE.Vector3(); g.userData.screenFrame.getWorldPosition(P);
+        var __sh = null; try { __sh = __zkStageShot(idx, place, win); } catch (e) {}
         cameraAnim.start = { r: spherical.radius, phi: spherical.phi, theta: spherical.theta, tx: target.x, ty: target.y, tz: target.z };
-        cameraAnim.target = { r: win ? 8.2 : 8.8, phi: 1.32, theta: 0.55 * Math.atan2(g.position.x, g.position.z), tx: P.x, ty: P.y + 0.9, tz: P.z };
+        cameraAnim.target = __sh || { r: win ? 8.2 : 8.8, phi: 1.32, theta: 0.55 * Math.atan2(g.position.x, g.position.z), tx: P.x, ty: P.y + 0.9, tz: P.z };
         cameraAnim.active = true; cameraAnim.t = 0; CER.orbit = false;
         var lt = cx.querySelector('.zkLT'); lt.style.display = 'none'; cx.style.setProperty('--zc', m.color);
         setTimeout(function () {
           if (!CER.on) return;
           __zkWhoosh();
           __zkSpawnEmblem(idx, false, function (S) {
+            try { __zkStageReveal(idx, place); } catch (er) {}
             var p = S.spr.position.clone(), gold = [0xffd54a, 0xfff3b0, 0xffffff];
             __zkFx(p, new THREE.Color(m.color), S.size * 3.2, 0.9); __zkFx(p, 0xffd54a, S.size * 2, 0.6);
             __zkConfBurst(p, [new THREE.Color(m.color).getHex()].concat(gold), win ? 120 : 70);
@@ -8616,7 +8812,7 @@ var boardTitle = null;
             if (win) {
               __zkFanfare(); __zkAddCrown(S);
               [500, 1100, 1700, 2400].forEach(function (d) { setTimeout(function () { if (CER.on || CER.sprites.length) { var q = S.spr.position.clone(); q.x += (Math.random() - 0.5) * 3; __zkConfBurst(q, gold, 90); __zkFx(q, 0xffd54a, 3, 0.7); } }, d); });
-              if (lastStep) setTimeout(function () { if (CER.on) CER.orbit = true; }, 1600);
+              if (lastStep) setTimeout(function () { if (CER.on) { if (ZST) __zkStageSway(); else CER.orbit = true; } }, 1600);
             }
           });
           lt.querySelector('.e').innerHTML = __zkEmblemSVG(m, 84);
@@ -8631,7 +8827,7 @@ var boardTitle = null;
       }
       function __zkCerSkip() {
         if (!CER.on) return; clearTimeout(CER.timer); CER.skipped = true;
-        while (++CER.step < CER.order.length) { var r = CER.order[CER.step], S = __zkSpawnEmblem(r.index, true, null); if (S && CER.places[CER.step] === 1) __zkAddCrown(S); }
+        while (++CER.step < CER.order.length) { var r = CER.order[CER.step], S = __zkSpawnEmblem(r.index, true, null); if (S && CER.places[CER.step] === 1) __zkAddCrown(S); try { __zkStageReveal(r.index, CER.places[CER.step]); } catch (er) {} }
         __zkCerFinish();
       }
       function __zkCerFinish() {
@@ -8828,6 +9024,7 @@ var boardTitle = null;
       var FIN = { on: false, timers: [], done: null, winners: [], ended: false, gifts: [] };
       function __zkFinSpawn(rec, place) {
         var S = null; for (var i = 0; i < CER.sprites.length; i++) if (CER.sprites[i].idx === rec.index) S = CER.sprites[i]; if (!S) return;
+        try { if (ZST && __zkStageAward(S, rec, place)) return; } catch (e) {}
         if (place === 1 && !S.cup) { S.cup = __zkMakeCup(); S.cupT = 0; }
         if (place <= 3 && !S.medal) {
           var sp = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false, depthWrite: false })); sp.renderOrder = 43; sp.visible = false; scene.add(sp); S.medal = sp; S.medalCol = { 1: 0xffd54a, 2: 0xdfe8f5, 3: 0xe9a46a }[place];
@@ -9536,6 +9733,7 @@ var boardTitle = null;
         });
       }
       function animateCameraToWinnersStage() {
+        if (ZST) { __zkStageWide(false); return; }
         cameraAnim.active = true; cameraAnim.t = 0;
         cameraAnim.start = { r: spherical.radius, phi: spherical.phi, theta: spherical.theta, tx: target.x, ty: target.y, tz: target.z };
         cameraAnim.target = { r: 13.8, phi: 1.08, theta: 0, tx: 0, ty: 0.95, tz: 2.2 };
@@ -9595,6 +9793,11 @@ var boardTitle = null;
         });
       }
       function showFinalResults() {
+        if (finalResultsShown || !groupScores.length || window.__zkFinalGateOn) return;
+        window.__zkFinalGateOn = true;
+        __zkFinalGate(function () { window.__zkFinalGateOn = false; if (!finalResultsShown && gamePlayLocked) __zkShowFinalResultsNow(); });
+      }
+      function __zkShowFinalResultsNow() {
         hideBoardOptionHtmls();
         setBoardHtmlContent('');
         var richContainer = document.getElementById('boardRichContainer');
