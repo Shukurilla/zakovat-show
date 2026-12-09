@@ -23265,9 +23265,22 @@ neutralizeOld();
   function clean(v){ return String(v == null ? '' : v).trim(); }
   function keys(obj){ return Object.keys(obj || {}).filter(function(k){ return clean(k); }); }
   function readJson(key){ try { var raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : null; } catch(e){ return null; } }
+  function isPlain(o){ return !!(o && typeof o === 'object' && !Array.isArray(o)); }
+  function mergeMissing(target, src){
+    // src dagi target'da YO'Q bo'lgan sinf/fan/testlarni qo'shadi (mavjudini o'zgartirmaydi)
+    if (!isPlain(target) || !isPlain(src)) return target;
+    Object.keys(src).forEach(function(k){
+      if (target[k] === undefined) target[k] = src[k];
+      else if (isPlain(target[k]) && isPlain(src[k])) mergeMissing(target[k], src[k]);
+    });
+    return target;
+  }
   function readLib(){
-    var lib = readJson(STORAGE_KEY) || readJson(ALT_KEY) || window.TEST_LIBRARY || {};
-    if (!lib || typeof lib !== 'object' || Array.isArray(lib)) lib = {};
+    var lib = readJson(STORAGE_KEY) || readJson(ALT_KEY) || {};
+    if (!isPlain(lib)) lib = {};
+    // FIX v97: localStorage nusxasi eskirgan/to'lib qolgan bo'lsa ham, xotiradagi kutubxonadagi
+    // sinflar yo'qolib qolmasin (aks holda tanlangan sinf topilmay, birinchisiga - Demo-sinf ga - qaytardi)
+    try { if (isPlain(window.TEST_LIBRARY) && window.TEST_LIBRARY !== lib) mergeMissing(lib, window.TEST_LIBRARY); } catch(e) {}
     try { window.TEST_LIBRARY = lib; } catch(e) {}
     try { TEST_LIBRARY = lib; } catch(e) {}
     return lib;
@@ -23279,10 +23292,12 @@ neutralizeOld();
   function savePath(){
     try { localStorage.setItem('pc_last_question_path', JSON.stringify({ className:lastPath.cls, subjectName:lastPath.sub, testName:lastPath.test })); } catch(e) {}
   }
-  function fill(sel, arr, wanted, placeholder){
+  function fill(sel, arr, wanted, placeholder, keepWanted){
     if (!sel) return '';
     arr = Array.isArray(arr) ? arr.map(clean).filter(Boolean) : [];
     wanted = clean(wanted);
+    // FIX v97: foydalanuvchi o'zi tanlagan qiymat ro'yxatda topilmasa ham, uni birinchi elementga almashtirmaymiz
+    if (keepWanted && wanted && arr.indexOf(wanted) < 0) arr.push(wanted);
     sel.innerHTML = '';
     if (!arr.length){
       var empty = document.createElement('option');
@@ -23328,13 +23343,13 @@ neutralizeOld();
 
       var old = readSavedPath();
       var wantedClass = changedLevel === 'boot' ? (clean(classSel.value) || old.cls || lastPath.cls) : clean(classSel.value);
-      var cls = fill(classSel, keys(lib), wantedClass, 'Sinf tanlang');
+      var cls = fill(classSel, keys(lib), wantedClass, 'Sinf tanlang', changedLevel === 'class' || changedLevel === 'subject' || changedLevel === 'test');
 
       var wantedSubject = changedLevel === 'class' ? '' : (clean(subjectSel.value) || old.sub || lastPath.sub);
-      var sub = fill(subjectSel, keys(lib[cls]), wantedSubject, 'Fan tanlang');
+      var sub = fill(subjectSel, keys(lib[cls]), wantedSubject, 'Fan tanlang', changedLevel === 'subject' || changedLevel === 'test');
 
       var wantedTest = (changedLevel === 'class' || changedLevel === 'subject') ? '' : (clean(testSel.value) || old.test || lastPath.test);
-      var test = fill(testSel, keys((lib[cls] || {})[sub]), wantedTest, 'Test tanlang');
+      var test = fill(testSel, keys((lib[cls] || {})[sub]), wantedTest, 'Test tanlang', changedLevel === 'test');
 
       lastPath = { cls:cls, sub:sub, test:test };
       syncShadow();
