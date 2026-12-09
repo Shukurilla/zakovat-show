@@ -8537,6 +8537,9 @@ var boardTitle = null;
         var d = document.createElement('div'); d.className = 'zkPF'; d.textContent = win ? '1' : String(place); c.appendChild(d); setTimeout(function () { if (d.parentNode) d.remove(); }, 2100);
       }
       function __zkResSel(id) { var s = document.getElementById(id); if (!s) return ''; var o = s.options && s.options[s.selectedIndex]; return String((o && o.text) || s.value || '').trim(); }
+      function __zkNarrWait(fn, max) { try { if (window.__zkNarrGate) { window.__zkNarrGate(fn, max || 15000); return; } } catch (e) {} fn(); }
+      function __zkCerNarr(kind, info) { try { return !!(window.__zkAnnouncer && window.__zkAnnouncer.cer && window.__zkAnnouncer.cer(kind, info)); } catch (e) { return false; } }
+      function __zkNarrStop() { try { if (window.__zkAnnouncer && window.__zkAnnouncer.stop) window.__zkAnnouncer.stop(); } catch (e) {} }
       function __zkResIntro(ranking, next) {
         var cfg = {}; try { cfg = __zkGiftCfg(); } catch (e) {}
         if (cfg.intro === false || !ranking || !ranking.length || !podiumGroup.children.length || document.getElementById('zkRI')) { next(); return; }
@@ -8558,20 +8561,22 @@ var boardTitle = null;
         function add(sel, ms) { at(ms, function () { [].forEach.call(el.querySelectorAll(sel), function (x) { x.classList.add('show'); }); }); }
         requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add('on'); }); });
         try { __zkWhoosh(); } catch (e1) {}
+        try { __zkCerNarr('thanks', { teams: teams.length, delay: 900 }); } catch (e1n) {}
         add('.k', 500); add('.h', 1100); add('.rule', 1500);
         var rowEls = el.querySelectorAll('.row'), tm = 1900;
         [].forEach.call(rowEls, function (r, i) { at(tm + i * 450, function () { r.classList.add('show'); }); });
         var tTeams = tm + rowEls.length * 450 + 300; add('.tl', tTeams);
         var tmEls = el.querySelectorAll('.tm');
         [].forEach.call(tmEls, function (t, i) { at(tTeams + 200 + i * 260, function () { t.classList.add('show'); }); });
-        at(tTeams + 200 + tmEls.length * 260 + 2200, goCalc);
+        at(tTeams + 200 + tmEls.length * 260 + 2200, function () { __zkNarrWait(goCalc, 15000); });
         function goCalc() {
           if (phase !== 1 || finished) return; phase = 2; el.classList.add('calc');
           try { __zkDrumRoll(3.2); } catch (e2) {}
+          try { __zkCerNarr('wait', { delay: 300 }); } catch (e2n) {}
           var caps = ['Javoblar tekshirilmoqda…', 'Ballar yig‘ilmoqda…', 'O‘rinlar aniqlanmoqda…'], cap = el.querySelector('.cap');
           requestAnimationFrame(function () { var b = el.querySelector('.pg i'); if (b) b.style.width = '100%'; });
           caps.forEach(function (c, i) { if (i) at(i * 1050, function () { cap.textContent = c; }); });
-          at(3400, finish);
+          at(3400, function () { __zkNarrWait(finish, 12000); });
         }
         function finish() {
           if (finished) return; finished = true; T.forEach(clearTimeout); document.removeEventListener('keydown', onKey, true);
@@ -8580,11 +8585,11 @@ var boardTitle = null;
           try { next(); } catch (e3) { try { console.error(e3); } catch (e4) {} }
         }
         function onKey(e) {
-          if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(); }
-          else if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); if (phase === 1) goCalc(); else finish(); }
+          if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); __zkNarrStop(); finish(); }
+          else if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); __zkNarrStop(); if (phase === 1) goCalc(); else finish(); }
         }
         document.addEventListener('keydown', onKey, true);
-        el.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('.skip')) { finish(); return; } if (phase === 1) goCalc(); else finish(); });
+        el.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('.skip')) { __zkNarrStop(); finish(); return; } __zkNarrStop(); if (phase === 1) goCalc(); else finish(); });
       }
       // ===== 3D G'OLIBLAR MINBARI (v95) =====
       // Alohida "studiya" sahnasi: 1-2-3 minbar, o'rin raqamlari, nur dastalari, 3D medal va kubok.
@@ -8785,7 +8790,9 @@ var boardTitle = null;
         var __skipIntro = !!window.__zkResCalcDone; window.__zkResCalcDone = false; __zkCerPanel(true, __skipIntro ? '' : 'NATIJALAR HISOBLANMOQDA…'); document.getElementById('zkCer').querySelector('.zkCtl').style.display = 'none';
         try { __zkStageBuild(CER.order, CER.places); } catch (e) {}
         try { animateCameraToWinnersStage(); } catch (e) {}
-        if (!__skipIntro) __zkDrumRoll(2.6); CER.timer = setTimeout(function () { var cx = document.getElementById('zkCer'); cx.querySelector('.zkCtl').style.display = 'flex'; __zkCerNext(); }, __skipIntro ? 900 : 2800);
+        if (!__skipIntro) __zkDrumRoll(2.6);
+        try { if (CER.order.length > 1) __zkCerNarr('start', { delay: 500 }); } catch (en) {}
+        CER.timer = setTimeout(function () { __zkNarrWait(function () { if (!CER.on || CER.skipped || CER.step !== -1) return; var cx = document.getElementById('zkCer'); cx.querySelector('.zkCtl').style.display = 'flex'; __zkCerNext(); }, 12000); }, __skipIntro ? 900 : 2800);
         return true;
       }
       function __zkCerNext() {
@@ -8803,6 +8810,7 @@ var boardTitle = null;
         setTimeout(function () {
           if (!CER.on) return;
           __zkWhoosh();
+          try { __zkCerNarr('place', { place: place, index: idx, name: rec.name, title: __zkGroupTitle(idx), score: rec.score, tied: tied, tieIdx: CER.places.slice(0, CER.step).filter(function (p) { return p === place; }).length, first: CER.step === 0, total: CER.order.length, delay: 0 }); } catch (en) {}
           __zkSpawnEmblem(idx, false, function (S) {
             try { __zkStageReveal(idx, place); } catch (er) {}
             var p = S.spr.position.clone(), gold = [0xffd54a, 0xfff3b0, 0xffffff];
@@ -8822,11 +8830,11 @@ var boardTitle = null;
           lt.querySelector('.x').textContent = [m.members, m.motto ? '“' + m.motto + '”' : ''].filter(Boolean).join('  •  ');
           lt.style.display = 'none'; void lt.offsetWidth; lt.style.display = 'flex'; try { __zkPlaceFlash(place, win); } catch (ef) {}
         }, 800);
-        if (CER.auto) CER.timer = setTimeout(__zkCerNext, win ? (lastStep ? 9000 : 6500) : (place <= 3 ? 5200 : 4300));
+        if (CER.auto) { var __stepAt = CER.step; CER.timer = setTimeout(function () { __zkNarrWait(function () { if (CER.on && !CER.skipped && CER.step === __stepAt) __zkCerNext(); }, 16000); }, win ? (lastStep ? 9000 : 6500) : (place <= 3 ? 5200 : 4300)); }
         else if (win) CER.timer = null;
       }
       function __zkCerSkip() {
-        if (!CER.on) return; clearTimeout(CER.timer); CER.skipped = true;
+        if (!CER.on) return; clearTimeout(CER.timer); CER.skipped = true; __zkNarrStop();
         while (++CER.step < CER.order.length) { var r = CER.order[CER.step], S = __zkSpawnEmblem(r.index, true, null); if (S && CER.places[CER.step] === 1) __zkAddCrown(S); try { __zkStageReveal(r.index, CER.places[CER.step]); } catch (er) {} }
         __zkCerFinish();
       }
@@ -9067,6 +9075,7 @@ var boardTitle = null;
         var tt = document.getElementById('zkFinTitle');
         tt.innerHTML = '<div class="t">🏆 TABRIKLAYMIZ! 🏆</div><div class="n">' + winners.map(function (r) { return '<span>' + __zkEmblemSVG(__zkMetaOf(r.index), 54) + __zkEsc(r.name) + '</span>'; }).join('') + '</div>';
         __zkFanfare(); __zkApplause(1.8, 7); __zkBoom(true);
+        try { __zkCerNarr('congrats', { winners: winners.length, delay: 1100 }); } catch (en) {}
         __zkBarrage(7500, __zkLowEnd ? 520 : 330, cols); [0, 350, 700].forEach(function (d) { FIN.timers.push(setTimeout(function () { if (FIN.on) __zkLaunch(FX2.w * (0.25 + 0.25 * Math.random() + d / 3000), 0, FX2.h * 0.22, cols); }, d)); });
         CER.order.forEach(function (r, i) { var pl = CER.places[i]; if (pl <= 3) FIN.timers.push(setTimeout(function () { if (FIN.on) __zkFinSpawn(r, pl); }, 700 + i * 260)); });
         FIN.timers.push(setTimeout(function () { var t = document.getElementById('zkFinTitle'); if (t) t.classList.add('out'); }, 6200));
@@ -9113,11 +9122,13 @@ var boardTitle = null;
         })(i);
         function turn() {
           picked = false; var r = winners[cur], m = __zkMetaOf(r.index);
+          try { __zkCerNarr('gift', { index: r.index, name: r.name, title: __zkGroupTitle(r.index), delay: 700 }); } catch (en) {}
           sub.innerHTML = '<span>' + __zkEmblemSVG(m, 48) + '</span><span><b>' + __zkEsc(r.name) + '</b>, bitta konvertni tanlang!' + (winners.length > 1 ? ' (' + (cur + 1) + '/' + winners.length + ')' : '') + '</span>';
           __zkFinBar('👆 Konvertni bosing  •  ekranga bosib salyut ham yoqishingiz mumkin', null, null);
         }
         function reveal(i, b) {
           var r = winners[cur], m = __zkMetaOf(r.index); b.classList.add('open'); FIN.gifts.push({ name: r.name, prize: pool[i] });
+          try { __zkCerNarr('giftOpen', { index: r.index, name: r.name, title: __zkGroupTitle(r.index), prize: pool[i], delay: 500 }); } catch (en) {}
           var rc = b.getBoundingClientRect(); __zkConfetti2(rc.left + rc.width / 2, rc.top + rc.height / 2, __zkLowEnd ? 50 : 110); __zkBurst2(rc.left + rc.width / 2, rc.top, [m.color, __zkMix(m.color, '#ffffff', 0.45), '#ffd54a']); __zkApplause(1.3, 2.5); __zkWhoosh();
           sub.innerHTML = '<span>' + __zkEmblemSVG(m, 48) + '</span><span>🎉 <b>' + __zkEsc(r.name) + '</b> yutdi: <b style="color:#ffe08a">' + __zkEsc(pool[i]) + '</b></span>';
           if (cur < winners.length - 1) __zkFinBar(null, 'Keyingi g‘olib ▶', function () { cur++; turn(); });
@@ -9185,7 +9196,8 @@ var boardTitle = null;
           wrap.innerHTML = '<div class="c"><div class="k">NOMINATSIYA ' + (i + 1) + '/' + list.length + '</div><div class="e">' + __zkEmblemSVG(m, 150) + '</div><div class="a">' + __zkEsc(a.t) + '</div><div class="g">' + __zkEsc(name) + '</div><div class="d">' + __zkEsc(a.d) + '</div>' + (extra ? '<div class="m">' + __zkEsc(extra) + '</div>' : '') + '</div>';
           __zkConfetti2(FX2.w / 2, FX2.h * 0.4, __zkLowEnd ? 40 : 80); __zkBurst2(FX2.w * (0.3 + 0.4 * Math.random()), FX2.h * 0.25, [m.color, __zkMix(m.color, '#ffffff', 0.45), '#ffd54a']); __zkApplause(1.1, 2.2); __zkWhoosh();
           __zkFinBar(null, i < list.length - 1 ? 'Keyingisi ▶' : 'Davom etish ▶', go);
-          timer = setTimeout(go, 4200); FIN.timers.push(timer);
+          try { __zkCerNarr('nom', { index: a.g, name: name, title: __zkGroupTitle(a.g), nom: a.t, delay: 500 }); } catch (en) {}
+          var __my = i; timer = setTimeout(function () { __zkNarrWait(function () { if (FIN.on && i === __my) go(); }, 12000); }, 4200); FIN.timers.push(timer);
         }
         go();
       }
@@ -20381,7 +20393,7 @@ var CFG_KEY = 'zkDiktor.v1';
 var DEF = { on: true, engine: 'auto', voice: '', rate: 0.95, volume: 1, readOptions: true, holdTimer: true, dict: '',
   azureKey: '', azureRegion: '', azureVoice: 'uz-UZ-MadinaNeural', pos: null,
   letters: 'auto', english: true, autoGo: true, voiceEn: '', azureVoiceEn: 'en-US-JennyNeural',
-  azureEnAuto: true, react: true, reactAnswer: true, uzAll: false, announce: true, waitNarr: true };
+  azureEnAuto: true, react: true, reactAnswer: true, uzAll: false, announce: true, waitNarr: true, cer: true };
 var cfg = (function () {
   var c = {}, k;
   for (k in DEF) c[k] = DEF[k];
@@ -21184,6 +21196,7 @@ function buildUI() {
       '<label class="zkD-row"><span>O\u2018 / G\u2018 talaffuzi</span><select id="zkDLetters"><option value="auto">Avto (o\u02BB g\u02BB)</option><option value="u2018">o\u2018 g\u2018 belgisi</option><option value="ascii">Oddiy (o\' g\')</option><option value="cyr">Kirill (\u045E \u0493)</option></select></label>' +
       '<label class="zkD-check"><input type="checkbox" id="zkDUzAll"><span><b>Hammasi o\u2018zbekcha</b> \u2014 ingliz so\u2018zlari ham o\u2018zbekcha talaffuzda o\u2018qilsin (til almashinuvidagi pauza bo\u2018lmaydi)</span></label>' +
       '<label class="zkD-check"><input type="checkbox" id="zkDAnn"><span>Baraban va konvert e\u2019loni (guruh nomi bilan)</span></label>' +
+      '<label class="zkD-check"><input type="checkbox" id="zkDCer"><span>Marosim ovozi: o\u2018yin yakuni, o\u2018rinlar e\u2019loni, tabrik va sovg\u2018a</span></label>' +
       '<label class="zkD-check"><input type="checkbox" id="zkDEn"><span>Inglizcha so\'zlarni inglizcha o\'qish</span></label>' +
       '<label class="zkD-check"><input type="checkbox" id="zkDGo"><span>Javoblardan so\'ng \u00ABVaqt ketdi\u00BB deyilsin va taymer boshlansin</span></label>' +
       '<label class="zkD-check"><input type="checkbox" id="zkDReact"><span>Natijaga ovozli reaksiya («Ofarin!» / «Eh afsus!»)</span></label>' +
@@ -21223,6 +21236,7 @@ function buildUI() {
   $('zkDEn').onchange = function () { cfg.english = this.checked; saveCfg(); };
   $('zkDUzAll').onchange = function () { cfg.uzAll = this.checked; azCache = {}; saveCfg(); refreshUI(); };
   $('zkDAnn').onchange = function () { cfg.announce = this.checked; saveCfg(); };
+  $('zkDCer').onchange = function () { cfg.cer = this.checked; saveCfg(); };
   $('zkDGo').onchange = function () { cfg.autoGo = this.checked; saveCfg(); };
   $('zkDReact').onchange = function () { cfg.react = this.checked; saveCfg(); if (!cfg.react) hideBubble(0); };
   $('zkDReactAns').onchange = function () { cfg.reactAnswer = this.checked; saveCfg(); };
@@ -21315,7 +21329,7 @@ function refreshUI() {
   $('zkDAzVoice').value = cfg.azureVoice;
   $('zkDAzVoiceEn').value = cfg.azureEnAuto ? 'auto' : cfg.azureVoiceEn;
   $('zkDReact').checked = !!cfg.react; $('zkDReactAns').checked = !!cfg.reactAnswer;
-  $('zkDUzAll').checked = !!cfg.uzAll; $('zkDAnn').checked = !!cfg.announce; $('zkDEn').disabled = !!cfg.uzAll; $('zkDLetters').value = cfg.letters; $('zkDEn').checked = !!cfg.english; $('zkDGo').checked = !!cfg.autoGo;
+  $('zkDUzAll').checked = !!cfg.uzAll; $('zkDAnn').checked = !!cfg.announce; $('zkDCer').checked = cfg.cer !== false; $('zkDEn').disabled = !!cfg.uzAll; $('zkDLetters').value = cfg.letters; $('zkDEn').checked = !!cfg.english; $('zkDGo').checked = !!cfg.autoGo;
   $('zkDVoiceEnRow').style.display = (cfg.english && !cfg.uzAll && (cfg.engine === 'auto' || cfg.engine === 'native')) ? '' : 'none';
   $('zkDVoiceRow').style.display = (cfg.engine === 'auto' || cfg.engine === 'native') ? '' : 'none';
   $('zkDLbl').textContent = S.quiet && st !== 'idle' ? "Natija e'lon qilinmoqda" : (st === 'pending' ? 'Diktor tayyorlanmoqda' : "Diktor o'qimoqda");
@@ -21336,8 +21350,79 @@ function refreshUI() {
 }
 
 /* ===== 7) ULASH ===== */
+/* ===== MAROSIM DIKTORI (v96): o'yin yakuni, o'rinlar e'loni, tabrik, nominatsiya va sovg'a konverti ===== */
+var CER_TH = [
+  ["O'yin tugadi!", "Bugungi Zakovat shou intellektual o'yinida ishtirok etgan barcha jamoalarga muallif tomonidan chin dildan minnatdorchilik bildiramiz."],
+  ["O'yin o'z yakuniga yetdi!", "Bugungi intellektual kurashda ishtirok etgan barcha jamoalarga muallif nomidan katta minnatdorchilik bildiramiz."],
+  ["Zakovat shou o'z nihoyasiga yetdi.", "Ishtirok etgan har bir jamoaga muallif tomonidan samimiy minnatdorchilik bildiramiz!"]
+];
+var CER_WAIT = ["Biroz kuting, natijalar e'lon qilinadi.", "Iltimos, biroz kuting. Javoblar tekshirilmoqda, ballar hisoblanmoqda.", "Biroz sabr qiling, natijalar tez orada e'lon qilinadi."];
+var CER_START = ["Va endi, natijalarni eng oxirgi o'rindan boshlab e'lon qilamiz.", "Natijalarni so'nggi o'rindan boshlab e'lon qilamiz.", "Endi natijalar e'lon qilinadi. Eng oxirgi o'rindan boshlaymiz."];
+var CER_PLAIN = ["{s} ball bilan {T}ga nasib qildi.", "{s} ball to'plagan {T} egalladi.", "{s} ball bilan {T}ning hissasiga tushdi."];
+var CER_BRONZE = ["Bronza medali sohibi, {s} ball bilan {T}!", "{s} ball bilan {T}ga bronza medali nasib qildi!", "{s} ball to'plagan {T} bronza medalini qo'lga kiritdi!"];
+var CER_SILVER = ["Kumush medal sohibi, {s} ball bilan {T}!", "{s} ball bilan {T}ga kumush medal nasib qildi!", "{s} ball to'plagan {T} kumush medalni qo'lga kiritdi!"];
+var CER_GOLD = ["{s} ball bilan {T} tengi yo'q g'olib jamoa deb tan olindi!", "{s} ball to'plagan {T} bugungi o'yinning tengsiz g'olibi bo'ldi!", "Bugungi g'olib, {s} ball bilan {T}!"];
+var CER_END = ["Hech qisi yo'q, bilim yo'lida har bir qadam muhim!", "Ishtirokingiz uchun rahmat, keyingi o'yinda albatta omad kulib boqadi!"];
+var CER_CONG_ONE = ["G'olib jamoani yana bir bora chin dildan tabriklaymiz!", "G'olib jamoani yana bir bora tabriklaymiz. Yutuqlar muborak bo'lsin!"];
+var CER_CONG_MANY = ["G'oliblarni yana bir bora tabriklaymiz!", "G'oliblarni yana bir bora chin dildan tabriklaymiz. Yutuqlar muborak bo'lsin!"];
+var CER_GIFT = ["{T}, o'zingizga yoqqan sovg'a konvertini tanlang!", "Sovg'a konvertini tanlash navbati {T}da!"];
+var CER_NOM = ["{n} nominatsiyasi g'olibi, {T}!", "Maxsus nominatsiya: {n}. G'olib, {T}!"];
+function cerPrep(s) { try { return prepare(String(s == null ? '' : s), cfg.dict); } catch (e) { return String(s == null ? '' : s); } }
+function cerTeam(info) {
+  var n = (info.index | 0) + 1, nm = String(info.name || '').replace(/\s+/g, ' ').trim(), ttl = String(info.title || '').trim();
+  var def = !nm || /^\d+\s*-?\s*guruh$/i.test(nm);
+  nm = nm.replace(/\s*(jamoasi|jamoa)\s*$/i, '');
+  var tail = def ? (ttl ? cerPrep(ttl) : '') : cerPrep(nm);
+  return ord(String(n)) + ' guruh' + (tail ? ', ' + tail + ' jamoasi' : '');
+}
+function cerFill(tpl, s, T) { return tpl.replace(/\{s\}/g, s).replace(/\{T\}/g, T); }
+function cerBuild(kind, info) {
+  info = info || {};
+  var F1 = { rate: 1.0, pitch: 1.04 }, F2 = { rate: 1.03, pitch: 1.1, loud: true }, F3 = { rate: 0.93, pitch: 1.0, loud: true }, items = [];
+  if (kind === 'thanks') {
+    var th = rxPick('cerTh', CER_TH.map(function (a, i) { return String(i); })), pair = CER_TH[parseInt(th, 10) || 0];
+    items.push({ text: pair[0], pause: 350, fx: F2 }); items.push({ text: pair[1], pause: 200, fx: F1 });
+  } else if (kind === 'wait') {
+    items.push({ text: rxPick('cerWait', CER_WAIT), pause: 150, fx: F1 });
+  } else if (kind === 'start') {
+    items.push({ text: rxPick('cerStart', CER_START), pause: 200, fx: F1 });
+  } else if (kind === 'place') {
+    var place = info.place | 0, total = info.total | 0, score = Math.max(0, parseInt(info.score, 10) || 0), tied = info.tied | 0, tie = info.tieIdx | 0;
+    var s = cardinal(String(score)), T = cerTeam(info), win = place === 1, o = ord(String(place));
+    var pool = win ? CER_GOLD : (place === 2 && total >= 3 ? CER_SILVER : (place === 3 && total >= 3 ? CER_BRONZE : CER_PLAIN));
+    if (tie > 0) {
+      items.push({ text: win ? 'Va teng ball bilan, ' + T + ' ham g\'olib jamoa deb tan olindi!' : cerFill(rxPick('cerPl' + place, pool), s, T), pause: 120, fx: win ? F3 : F2 });
+    } else {
+      if (total > 1) items.push({ text: win ? "Va nihoyat, birinchi o'rin!" : o + " o'rin!", pause: 380, fx: win ? F3 : F1 });
+      items.push({ text: cerFill(rxPick('cerPl' + (win ? 1 : (pool === CER_PLAIN ? 0 : place)), pool), s, T), pause: 150, fx: win ? F3 : F2 });
+      if (tied > 1) items.push({ text: tied === 2 ? "Bu o'rinni ikki jamoa teng ball bilan bo'lishdi." : "Bu o'rinni " + cardinal(String(tied)) + " jamoa teng ball bilan bo'lishdi.", pause: 100, fx: F1 });
+      if (info.first && place > 3 && total > 3) items.push({ text: rxPick('cerEnd', CER_END), pause: 100, fx: F1 });
+    }
+  } else if (kind === 'congrats') {
+    items.push({ text: rxPick('cerCong', (info.winners | 0) > 1 ? CER_CONG_MANY : CER_CONG_ONE), pause: 100, fx: F2 });
+  } else if (kind === 'gift') {
+    items.push({ text: cerFill(rxPick('cerGift', CER_GIFT), '', cerTeam(info)), pause: 100, fx: F2 });
+  } else if (kind === 'giftOpen') {
+    var pz = cerPrep(String(info.prize || '').slice(0, 90));
+    if (pz) items.push({ text: "Tabriklaymiz! " + cerTeam(info) + " sovg'asi: " + pz + '!', pause: 100, fx: F2 });
+  } else if (kind === 'nom') {
+    var nn = String(info.nom || '').replace(/[^\p{L}\p{N}'\u2019\s-]/gu, '').replace(/\s+/g, ' ').trim();
+    if (nn) items.push({ text: cerFill(rxPick('cerNom', CER_NOM), '', cerTeam(info)).replace(/\{n\}/g, cerPrep(nn)), pause: 100, fx: F2 });
+  }
+  return items;
+}
+function cer(kind, info) {
+  info = info || {};
+  if (!cfg.on || cfg.cer === false) return false;
+  var items;
+  try { items = cerBuild(kind, info); } catch (e) { try { console.warn('[Diktor] marosim:', e); } catch (x) {} return false; }
+  if (!items || !items.length) return false;
+  preemptReading();
+  enqueue(items, info.delay != null ? info.delay : 200, true);
+  return true;
+}
 root.__zkAnnouncer = {
-  onQuestion: onQuestion, stop: stop, stopReading: stopReading, replay: replay, busy: function () { return S.state !== 'idle' || S.queue.length > 0; }, whenIdle: whenIdle, holdUntilRead: holdUntilRead, react: react, say: announce,
+  onQuestion: onQuestion, stop: stop, stopReading: stopReading, replay: replay, busy: function () { return S.state !== 'idle' || S.queue.length > 0; }, whenIdle: whenIdle, holdUntilRead: holdUntilRead, cer: cer, _cerBuild: cerBuild, react: react, say: announce,
   state: function () { return S.state; }, config: cfg,
   _prepare: prepare, _rx: rxBuild, _gender: voiceGender, _pickEn: pickVoiceEn, _parts: nativeParts, _ssml: azFetchSegs, _build: buildItems, _split: splitChunks, _segs: segmentize, _uz: uzLetters, _final: finalText
 };
