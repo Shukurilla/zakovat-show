@@ -17089,7 +17089,7 @@ window.__AUTO_OPEN_FIRST_QUESTION__ = true;
       test: clean(($('excelImportTestName') || {}).value) || clean(($('scUltraExcelTestSelect') || {}).value) || p.test
     };
   }
-  function syncSelectors(path){
+  function syncSelectors(path, noSave){
     var lib = readLibrary();
     var classes = Object.keys(lib || {});
     var cls = clean(path && path.cls) || clean(($('scTargetClass') || $('questionClassSelect') || $('classSelect') || {}).value);
@@ -17105,7 +17105,7 @@ window.__AUTO_OPEN_FIRST_QUESTION__ = true;
     [['subjectSelect',subjects,sub,'Fan tanlang'],['questionSubjectSelect',subjects,sub,'Fan tanlang'],['scTargetSubject',subjects,sub,'Fan tanlang'],['excelImportSubjectSelect',subjects,sub,'Fan tanlang']].forEach(function(x){ fillSelect($(x[0]),x[1],x[2],x[3]); });
     [['testSelect',tests,test,'Test tanlang'],['questionTestSelect',tests,test,'Test tanlang'],['scTargetTest',tests,test,'Test tanlang'],['scUltraExcelTestSelect',tests,test,'Test tanlang']].forEach(function(x){ fillSelect($(x[0]),x[1],x[2],x[3]); });
     if ($('excelImportTestName') && !clean($('excelImportTestName').value)) $('excelImportTestName').value = test || '';
-    try { localStorage.setItem(LAST_PATH_KEY, JSON.stringify({ className: cls, subjectName: sub, testName: test })); } catch(e) {}
+    if (!noSave) { try { localStorage.setItem(LAST_PATH_KEY, JSON.stringify({ className: cls, subjectName: sub, testName: test })); } catch(e) {} }   // FIX v98: boot paytida saqlangan tanlovni ustidan yozmaymiz
     updateBadges();
     return { cls:cls, sub:sub, test:test };
   }
@@ -17551,7 +17551,8 @@ window.__AUTO_OPEN_FIRST_QUESTION__ = true;
   window.openSelectedTest = function(cls, sub, test){ return openTest(cls, sub, test); };
   window.renderQuestionList = renderQuestionList;
 
-  function boot(){ bindAll(); syncSelectors(selectedPath()); try { var last = JSON.parse(localStorage.getItem(LAST_PATH_KEY) || '{}'); if (last && last.className) syncSelectors({ cls:last.className, sub:last.subjectName, test:last.testName }); } catch(e) {} }
+  function boot(){ bindAll(); var last = null; try { last = JSON.parse(localStorage.getItem(LAST_PATH_KEY) || 'null'); } catch(e) {}   /* FIX v98: avval saqlangan tanlovni O'QIB olamiz, keyin tanlagichlarni to'ldiramiz (oldin standart Demo qiymat saqlangan tanlovni yo'qotardi) */
+    try { if (last && last.className) syncSelectors({ cls:last.className, sub:last.subjectName, test:last.testName }, true); else syncSelectors(selectedPath(), true); } catch(e) {} }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
   setTimeout(boot, 500);
   setTimeout(bindAll, 500); // LIGHT: core bind polling o‘chirildi
@@ -23342,18 +23343,21 @@ neutralizeOld();
       if (!classSel || !subjectSel || !testSel) return;
 
       var old = readSavedPath();
-      var wantedClass = changedLevel === 'boot' ? (clean(classSel.value) || old.cls || lastPath.cls) : clean(classSel.value);
+      // FIX v98: sahifa (qayta) yuklanganda oxirgi tanlangan sinf/fan/test (agar bazada bor bo'lsa) standart "Demo" qiymatidan USTUN turadi
+      var isBoot = changedLevel === 'boot';
+      var wantedClass = isBoot ? ((old.cls && lib[old.cls]) ? old.cls : (clean(classSel.value) || lastPath.cls)) : clean(classSel.value);
       var cls = fill(classSel, keys(lib), wantedClass, 'Sinf tanlang', changedLevel === 'class' || changedLevel === 'subject' || changedLevel === 'test');
 
-      var wantedSubject = changedLevel === 'class' ? '' : (clean(subjectSel.value) || old.sub || lastPath.sub);
+      var wantedSubject = changedLevel === 'class' ? '' : (isBoot ? ((old.cls === cls && old.sub && lib[cls] && lib[cls][old.sub]) ? old.sub : (clean(subjectSel.value) || lastPath.sub)) : (clean(subjectSel.value) || old.sub || lastPath.sub));
       var sub = fill(subjectSel, keys(lib[cls]), wantedSubject, 'Fan tanlang', changedLevel === 'subject' || changedLevel === 'test');
 
-      var wantedTest = (changedLevel === 'class' || changedLevel === 'subject') ? '' : (clean(testSel.value) || old.test || lastPath.test);
+      var wantedTest = (changedLevel === 'class' || changedLevel === 'subject') ? '' : (isBoot ? ((old.cls === cls && old.sub === sub && old.test && lib[cls] && lib[cls][sub] && lib[cls][sub][old.test]) ? old.test : (clean(testSel.value) || lastPath.test)) : (clean(testSel.value) || old.test || lastPath.test));
       var test = fill(testSel, keys((lib[cls] || {})[sub]), wantedTest, 'Test tanlang', changedLevel === 'test');
 
       lastPath = { cls:cls, sub:sub, test:test };
       syncShadow();
-      savePath();
+      // FIX v98: standart (boot) holatni saqlanganning ustiga yozmaymiz - faqat foydalanuvchi o'zi tanlaganda saqlanadi
+      if (!isBoot) savePath();
       updateCounts();
     } finally {
       isSyncing = false;
