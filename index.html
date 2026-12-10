@@ -9249,28 +9249,61 @@ var boardTitle = null;
       }
       // ----- Diplom va minbar surati -----
       function __zkDl(canvas, name) { var a = document.createElement('a'); a.download = name; a.href = canvas.toDataURL('image/png'); document.body.appendChild(a); a.click(); a.remove(); }
+      // v101: rasmiy diplom. Ma'lumotlar: ro'yxatdan o'tishda kiritilgan (window.__zkProfile) + o'yin (sinf, fan) + qo'lda tuzatish (window.__zkDipOver)
+      function __zkDipData() {
+        var P = window.__zkProfile || {}, G = window.__zkGameInfo || {}, O = window.__zkDipOver || {};
+        function pick(k, d) { return Object.prototype.hasOwnProperty.call(O, k) ? String(O[k] == null ? '' : O[k]).trim() : String(d || '').trim(); }
+        return { region: pick('region', P.region), district: pick('district', P.district), school: pick('school', P.school), cls: pick('cls', G.cls), sub: pick('sub', G.sub), teacher: pick('teacher', P.full_name) };
+      }
+      function __zkDipTexts(D, place) {
+        var BL = '__________', num = function (t) { var m = String(t || '').match(/\d+/); return m ? m[0] : ''; };
+        var sn = num(D.school), schoolTxt = sn ? (sn + '-sonli maktabning') : (D.school ? (D.school.replace(/\s*maktab(i)?\s*$/i, '').trim() + ' maktabining') : (BL + '-sonli maktabning'));
+        var cn = num(D.cls), clsTxt = cn ? (cn + '-sinf') : (D.cls || (BL + '-sinf'));
+        var subTxt = (D.sub || BL) + ' fanidan';
+        return {
+          head1: 'O‘ZBEKISTON RESPUBLIKASI', head2: 'TA’LIM VA ILM-FAN VAZIRLIGI',
+          para: (D.region || BL) + ' ta’lim va ilm-fan boshqarmasi, ' + (D.district || BL) + ' ta’lim bo‘limiga qarashli ' + schoolTxt + ' ' + clsTxt + ' o‘qituvchilari o‘rtasida ' + subTxt + ' o‘tkazilgan “Zakovat Show” intellektual o‘yinida faxrli ' + place + '-o‘rinni olganligi uchun',
+          teacher: D.teacher || '______________________'
+        };
+      }
+      function __zkWrapLines(x, text, maxW) {
+        var words = String(text).split(/\s+/), lines = [], cur = '';
+        words.forEach(function (w) { var t = cur ? cur + ' ' + w : w; if (x.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; });
+        if (cur) lines.push(cur); return lines;
+      }
       function __zkDipCanvas(rec, tied, cb) {
-        var m = __zkMetaOf(rec.index), W = 1754, H = 1240, c = document.createElement('canvas'); c.width = W; c.height = H; var x = c.getContext('2d'), info = window.__zkGameInfo || {};
+        var m = __zkMetaOf(rec.index), W = 1754, H = 1240, c = document.createElement('canvas'); c.width = W; c.height = H; var x = c.getContext('2d');
+        var T = __zkDipTexts(__zkDipData(), rec.place);
         __zkEmblemImage(m, function (img) {
           var bg = x.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#fffaf0'); bg.addColorStop(1, '#fbeed0'); x.fillStyle = bg; x.fillRect(0, 0, W, H);
           x.lineWidth = 14; x.strokeStyle = '#c8921f'; x.strokeRect(46, 46, W - 92, H - 92); x.lineWidth = 3; x.strokeStyle = '#e6b94a'; x.strokeRect(78, 78, W - 156, H - 156);
           [[78, 78], [W - 78, 78], [78, H - 78], [W - 78, H - 78]].forEach(function (p) { x.fillStyle = '#c8921f'; x.beginPath(); x.arc(p[0], p[1], 16, 0, 6.283); x.fill(); x.fillStyle = '#fff3c4'; x.beginPath(); x.arc(p[0], p[1], 7, 0, 6.283); x.fill(); });
-          x.textAlign = 'center'; x.fillStyle = '#8a5a0a'; x.font = 'bold 150px Georgia,serif'; x.fillText('DIPLOM', W / 2, 250);
-          x.font = 'italic 38px Georgia,serif'; x.fillStyle = '#a87a1c'; x.fillText('Zakovat Show — intellektual o‘yin', W / 2, 308);
-          x.drawImage(img, W / 2 - 125, 335, 250, 250);
-          var nm = String(rec.name || '').toUpperCase(), fs = 96; x.font = 'bold ' + fs + 'px Georgia,serif'; while (fs > 40 && x.measureText(nm).width > W - 320) { fs -= 4; x.font = 'bold ' + fs + 'px Georgia,serif'; }
-          x.fillStyle = '#3a2600'; x.fillText(nm, W / 2, 705);
-          var win = rec.place === 1, label = win ? 'G‘OLIB' : rec.place + '-O‘RIN', pw = 360;
-          x.fillStyle = win ? '#d9a21b' : (rec.place === 2 ? '#8e9aab' : (rec.place === 3 ? '#b0692f' : '#7a6a4a'));
-          x.beginPath(); if (x.roundRect) x.roundRect(W / 2 - pw / 2, 745, pw, 96, 48); else x.rect(W / 2 - pw / 2, 745, pw, 96); x.fill();
-          x.fillStyle = '#fff'; x.font = 'bold 62px Georgia,serif'; x.fillText(label, W / 2, 815);
-          x.fillStyle = '#5a3d0a'; x.font = '46px Georgia,serif'; x.fillText(rec.score + ' ball to‘plab, ' + (win ? 'g‘olib bo‘ldi' : rec.place + '-o‘rinni egalladi') + (tied > 1 ? ' (teng ball)' : ''), W / 2, 920);
-          var sub = [info.cls, info.sub].filter(Boolean).join(' · '); if (sub) { x.font = 'italic 36px Georgia,serif'; x.fillStyle = '#8a6a22'; x.fillText(sub, W / 2, 985); }
-          if (m.members) { x.font = '34px Georgia,serif'; x.fillStyle = '#4a3508'; x.fillText(String(m.members).slice(0, 90), W / 2, 1050); }
-          if (m.motto) { x.font = 'italic 36px Georgia,serif'; x.fillStyle = '#7a5a12'; x.fillText('“' + String(m.motto).slice(0, 70) + '”', W / 2, 1105); }
+          x.textAlign = 'center'; x.fillStyle = '#6a4308';
+          x.font = 'bold 36px Georgia,serif'; x.fillText(T.head1, W / 2, 170);
+          x.font = 'bold 44px Georgia,serif'; x.fillText(T.head2, W / 2, 228);
+          x.strokeStyle = '#c8921f'; x.lineWidth = 3; x.beginPath(); x.moveTo(W / 2 - 220, 252); x.lineTo(W / 2 + 220, 252); x.stroke();
+          if (img) x.drawImage(img, W / 2 - 55, 272, 110, 110);
+          // asosiy matn (foydalanuvchi ro'yxatdan o'tganda kiritgan manzil va maktab ma'lumotlari)
+          var fs = 40, lines; x.fillStyle = '#3a2600';
+          do { x.font = fs + 'px Georgia,serif'; lines = __zkWrapLines(x, T.para, W - 340); fs -= 2; } while (lines.length > 5 && fs > 26);
+          var lh = Math.round((fs + 2) * 1.42), y = 440; lines.forEach(function (ln) { x.fillText(ln, W / 2, y); y += lh; });
+          // g'olib (guruh) nomi
+          var nm = String(rec.name || '').toUpperCase(), nfs = 92; x.font = 'bold ' + nfs + 'px Georgia,serif'; while (nfs > 40 && x.measureText(nm).width > W - 360) { nfs -= 4; x.font = 'bold ' + nfs + 'px Georgia,serif'; }
+          var ny = Math.max(y + 70, 770); x.fillStyle = '#8a5a0a'; x.fillText(nm, W / 2, ny);
+          x.font = 'italic 32px Georgia,serif'; x.fillStyle = '#8a6a22'; x.fillText(rec.score + ' ball to‘plagan' + (tied > 1 ? ' (teng ball)' : ''), W / 2, ny + 52);
+          // DIPLOM bilan taqdirlanadi
+          x.font = 'bold 130px Georgia,serif'; x.fillStyle = rec.place === 1 ? '#c8921f' : (rec.place === 2 ? '#7d8999' : (rec.place === 3 ? '#a85f28' : '#8a5a0a')); x.fillText('DIPLOM', W / 2, ny + 190);
+          x.font = '40px Georgia,serif'; x.fillStyle = '#3a2600'; x.fillText('bilan taqdirlanadi', W / 2, ny + 245);
+          // fan o'qituvchisi
+          x.font = '38px Georgia,serif'; x.fillStyle = '#5a3d0a'; x.fillText('Fan o‘qituvchisi: ', W / 2 - x.measureText(T.teacher).width / 2 - 8, 1088);
+          x.textAlign = 'left'; x.font = 'bold 42px Georgia,serif'; x.fillStyle = '#3a2600';
+          x.textAlign = 'center'; x.font = '38px Georgia,serif'; var lw = x.measureText('Fan o‘qituvchisi: ').width; x.font = 'bold 42px Georgia,serif'; var tw = x.measureText(T.teacher).width, tot = lw + tw, sx = W / 2 - tot / 2;
+          x.clearRect(0, 0, 0, 0);
+          x.textAlign = 'left'; x.font = '38px Georgia,serif'; x.fillStyle = '#5a3d0a'; x.fillText('Fan o‘qituvchisi: ', sx, 1088);
+          x.font = 'bold 42px Georgia,serif'; x.fillStyle = '#3a2600'; x.fillText(T.teacher, sx + lw, 1088);
           var d = new Date(), ds = ('0' + d.getDate()).slice(-2) + '.' + ('0' + (d.getMonth() + 1)).slice(-2) + '.' + d.getFullYear();
-          x.textAlign = 'left'; x.font = '32px Georgia,serif'; x.fillStyle = '#6a4d10'; x.fillText('Sana: ' + ds, 140, 1150);
-          x.textAlign = 'right'; x.fillText('Boshlovchi imzosi: ________', W - 140, 1150);
+          x.textAlign = 'left'; x.font = '32px Georgia,serif'; x.fillStyle = '#6a4d10'; x.fillText('Sana: ' + ds, 140, 1160);
+          x.textAlign = 'right'; x.fillText('Imzo: ________', W - 140, 1160);
           cb(c);
         });
       }
@@ -25434,9 +25467,11 @@ html.zk-gate-caps #zkAuth.promo .zkaPromo{ display:block; }
     if (tab === 'signup') {
       name = field(card, 'zkaName', 'Ism va familiya', 'text', 'Masalan: Dilnoza Karimova', 'name');
       subj = field(card, 'zkaSubj', 'Fan', 'text', 'Masalan: Informatika');
+      card.appendChild(el('div', 'zkaHint', '📜 Ism va familiyangiz g‘olib ishtirokchilarga beriladigan diplomda “Fan o‘qituvchisi” qatorida chiqadi — to‘liq va to‘g‘ri yozing.'));
     }
     var email = field(card, 'zkaEmail', 'Email', 'email', 'nom@example.com', 'email');
     var pass = field(card, 'zkaPass', tab === 'signup' ? 'Parol (kamida 8 belgi)' : 'Parol', 'password', '', tab === 'signup' ? 'new-password' : 'current-password');
+    if (tab === 'signup') { var dn = el('div', 'zkaText', '📜 Muhim: ro‘yxatdan o‘tgach viloyat, tuman va maktab raqamingiz so‘raladi. Bu ma’lumotlar (ism-familyangiz bilan birga) g‘olib ishtirokchilarga beriladigan DIPLOMda ishlatiladi. Iltimos, to‘g‘ri kiriting.'); dn.style.cssText = 'font-size:12.5px;margin-top:12px;color:#ffe9b0;background:rgba(255,214,102,.10);border:1px solid rgba(255,214,102,.45);border-radius:10px;padding:8px 10px;text-align:left'; card.appendChild(dn); }
     if (tab === 'signup') { var nt = el('div', 'zkaText', 'Eslatma: administrator foydalanuvchilar sonini va savollar statistikasini (turi, soni, fani) ko‘ra oladi. Kabinetingizni ochsa, bu ko‘rish jurnaliga yoziladi.'); nt.style.cssText = 'font-size:12px;margin-top:12px;color:#9fc6d9'; card.appendChild(nt); }
     var btn = el('button', 'zkaBtn', tab === 'signup' ? 'Ro‘yxatdan o‘tish' : 'Kirish'); btn.type = 'button'; card.appendChild(btn);
     var m = msgBox(card);
@@ -25538,19 +25573,21 @@ html.zk-gate-caps #zkAuth.promo .zkaPromo{ display:block; }
   async function viewComplete(){
     openGate(); var card = brand();
     card.appendChild(el('div', 'zkaHead', 'Ma’lumotlaringizni to‘ldiring'));
-    var info = el('div', 'zkaText', 'Platformadan foydalanish uchun viloyat, tuman va maktabingizni ko‘rsatish shart. Bu ma’lumotlar administratorga hudud bo‘yicha statistika uchun ko‘rinadi.');
-    info.style.cssText = 'font-size:13px;margin-bottom:6px'; card.appendChild(info);
+    var info = el('div', 'zkaText', 'Platformadan foydalanish uchun viloyat, tuman, maktab va ism-familyangizni ko‘rsatish shart.\n📜 Kiritilgan manzil (viloyat, tuman, maktab raqami) va ism-familya g‘olib ishtirokchilarga beriladigan DIPLOMda ishlatiladi — shuning uchun to‘g‘ri va to‘liq yozing. Ma’lumotlar administratorga hudud bo‘yicha statistika uchun ham ko‘rinadi.');
+    info.style.cssText = 'font-size:13px;margin-bottom:8px;text-align:left;background:rgba(255,214,102,.08);border:1px solid rgba(255,214,102,.40);border-radius:10px;padding:8px 10px'; card.appendChild(info);
     var g;
     try { g = await loadGeo(); } catch (e) { viewError('Hududlar ro‘yxatini yuklab bo‘lmadi: ' + (/schema cache|does not exist|PGRST205|42P01/i.test(String(e && e.message)) ? 'serverda supabase_phase3.sql hali ishga tushirilmagan. Administrator: Supabase > SQL Editor da supabase_phase3.sql ni ishga tushiring (Run), so‘ng sahifani yangilang.' : niceErr(e))); return; }
     var name = field(card, 'zkaCName', 'Ism va familiya', 'text', 'Masalan: Dilnoza Karimova', 'name'); name.value = (profile && profile.full_name) || '';
+    card.appendChild(el('div', 'zkaHint', 'Diplomda “Fan o‘qituvchisi: ...” qatorida aynan shu ism-familya chiqadi.'));
     var subj = field(card, 'zkaCSubj', 'Fan', 'text', 'Masalan: Informatika'); subj.value = (profile && profile.subject) || '';
     var rs = selectField(card, 'zkaCReg', 'Viloyat'); fillOpts(rs, g.regions, '— Viloyatni tanlang —');
     var ds = selectField(card, 'zkaCDis', 'Tuman / shahar'); fillOpts(ds, [], '— Avval viloyatni tanlang —'); ds.disabled = true;
     var other = field(card, 'zkaCOther', 'Tuman / shahar nomi', 'text', 'Ro‘yxatda yo‘q bo‘lsa, yozing'); other.parentNode; other.style.display = 'none';
     var otherLabel = other.previousSibling; otherLabel.style.display = 'none';
+    card.appendChild(el('div', 'zkaHint', 'Viloyat va tuman diplomda “... ta’lim va ilm-fan boshqarmasi, ... ta’lim bo‘limiga qarashli” qismida chiqadi.'));
     var school = field(card, 'zkaCSchool', 'Maktab (muassasa)', 'text', 'Masalan: 12-maktab'); school.value = (profile && profile.school) || ''; school.setAttribute('list', 'zkaSchools'); school.autocomplete = 'off';
     var dl = el('datalist'); dl.id = 'zkaSchools'; card.appendChild(dl);
-    card.appendChild(el('div', 'zkaHint', 'Maktab raqami va nomini bir xil ko‘rinishda yozing (masalan, “12-maktab”). Taklif chiqsa, o‘shani tanlang.'));
+    card.appendChild(el('div', 'zkaHint', 'Maktab raqamini yozing (masalan, “12-maktab”) — diplomda “12-sonli maktab” bo‘lib chiqadi. Taklif chiqsa, o‘shani tanlang.'));
     var btn = el('button', 'zkaBtn', 'Saqlash va davom etish'); btn.type = 'button'; card.appendChild(btn); var m = msgBox(card);
     var out = el('button', 'zkaLink', 'Chiqish'); out.type = 'button'; out.onclick = logout; card.appendChild(out);
 
@@ -25562,6 +25599,7 @@ html.zk-gate-caps #zkAuth.promo .zkaPromo{ display:block; }
       other.style.display = 'none'; otherLabel.style.display = 'none'; sugg();
     };
     ds.onchange = function(){ var o = ds.value === 'other'; other.style.display = o ? '' : 'none'; otherLabel.style.display = o ? '' : 'none'; sugg(); };
+    var __noNumWarned = false;
     var st = 0;
     function sugg(){
       clearTimeout(st);
@@ -25573,6 +25611,7 @@ html.zk-gate-caps #zkAuth.promo .zkaPromo{ display:block; }
       }, 250);
     }
     school.addEventListener('input', sugg);
+    school.addEventListener('input', function(){ __noNumWarned = false; });
     if (profile && profile.region_id) { rs.value = String(profile.region_id); rs.onchange(); if (profile.district_id) ds.value = String(profile.district_id); else if (profile.district_other) { ds.value = 'other'; ds.onchange(); other.value = profile.district_other; } }
 
     btn.onclick = async function(){
@@ -25582,6 +25621,7 @@ html.zk-gate-caps #zkAuth.promo .zkaPromo{ display:block; }
       if (!isOther && !did) { say(m, 'Tuman yoki shaharni tanlang.', 'err'); return; }
       if (isOther && ot.length < 2) { say(m, 'Tuman yoki shahar nomini yozing.', 'err'); return; }
       if (sc.length < 2) { say(m, 'Maktabingiz nomini yozing.', 'err'); return; }
+      if (!/\d/.test(sc) && !__noNumWarned) { __noNumWarned = true; say(m, 'Maktab raqami yozilmadi. Diplomda “...-sonli maktab” deb chiqishi uchun raqamni kiriting (masalan: 12-maktab). Raqamsiz davom etish uchun yana bir marta bosing.', 'err'); return; }
       busy(btn, true, 'Saqlanmoqda...'); say(m, '');
       var u = await sb.from('profiles').update({ full_name: nm, subject: subj.value.trim() || null, region_id: rid, district_id: isOther ? null : did, district_other: isOther ? ot : null, school: sc }).eq('id', myId).select('*').single();
       busy(btn, false);
@@ -25601,8 +25641,18 @@ html.zk-gate-caps #zkAuth.promo .zkaPromo{ display:block; }
     profile = r.data; route();
   }
   // Holat bo'yicha yo'naltirish: bloklangan → to'liq emas → tasdiqlangan → kutilmoqda
+  /* v101: diplom uchun ro'yxatdan o'tishda kiritilgan ma'lumotlar (viloyat, tuman, maktab, ism-familya, fan) asosiy dasturga beriladi */
+  function exposeDipProfile(){
+    try {
+      var pr = profile;
+      if (!pr || !pr.profile_done) { window.__zkProfile = null; return; }
+      var P = window.__zkProfile = { full_name: pr.full_name || '', subject: pr.subject || '', school: pr.school || '', region: '', district: pr.district_other || '' };
+      loadGeo().then(function(g){ if (window.__zkProfile !== P) return; P.region = g.rName[pr.region_id] || ''; if (pr.district_id) P.district = g.dName[pr.district_id] || P.district; }).catch(function(){});
+    } catch (e) {}
+  }
   function route(){
     drawChip();
+    exposeDipProfile();
     if (profile.status === 'blocked') { viewBlocked(); return; }
     if (!profile.profile_done) { viewComplete(); return; }
     if (profile.status === 'approved') {
@@ -25618,7 +25668,7 @@ html.zk-gate-caps #zkAuth.promo .zkaPromo{ display:block; }
     var hadCloud = !!(window.__zkCloud && window.__zkCloud.active());
     if (hadCloud) { var ok = await window.__zkCloud.onLogout(); if (!ok) return; }
     try { await sb.auth.signOut(); } catch (e) {}
-    profile = null; myId = null; trStop(); closeAdmin(); drawChip();
+    profile = null; myId = null; window.__zkProfile = null; window.__zkDipOver = null; trStop(); closeAdmin(); drawChip();
     if (hadCloud) { location.reload(); return; }   // xotiradagi kutubxona ham tozalansin
     viewAuth('login');
   }
