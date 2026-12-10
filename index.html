@@ -7412,7 +7412,7 @@ var boardTitle = null;
         setBoardText('VAQTINGIZ TUGADI', '0 BALL');
         removeUsedEnvelopeAndSector(lastOpenedQuestionIndex);
         scheduleNextGroupTurn(__tReveal && __zkHold.on ? __zkHold.ms : 1200);
-        if (!__zkHold.on) animateCameraToDefault();
+        if (!__zkHold.on) __zkReturnToWheel();
       }
 
       function renderBoardQuestionUI(questionData, groupName, qIndex) {
@@ -7447,8 +7447,11 @@ var boardTitle = null;
         boardQuestionCard.material.needsUpdate = true;
         boardQuestionCard.position.set(0, 0.9, 0.35);
         // FIX: moslik savolida savol ma'lumoti alohida oynada yechiladi -> doskadagi bo'sh ko'k shisha karta ko'rinmasin
-        boardQuestionCard.visible = !/zqm-data/.test(String(q.question || ''));
-        __zkSetTypeChip(q.type === 'multiple'); if (!boardQuestionCard.visible) boardTypeChip.visible = false;
+        var __zkCardVis = !/zqm-data/.test(String(q.question || ''));
+        // FIX v100: shisha (HTML) oyna ochilganda orqadagi sariq ramkali 3D savol kartasi ko'rinmasin
+        boardQuestionCard.visible = __zkCardVis && !anyRichOptionPre;
+        __zkGlassTok = (__zkGlassTok | 0) + 1; try { var __rcx = document.getElementById('boardRichContainer'); if (__rcx) __rcx.classList.remove('zkRichOut'); } catch (e) {}
+        __zkSetTypeChip(q.type === 'multiple'); if (!__zkCardVis) boardTypeChip.visible = false;
         hideBoardOptionHtmls();
         setBoardHtmlContent(anyRichOptionPre ? (hasRichQuestion ? (q.question || '') : escapeHtmlText(plainQuestionText)) : '');
 
@@ -7501,6 +7504,7 @@ var boardTitle = null;
         showBoardMultiSubmitButton(false);
         setBoardHtmlContent('');
         hideBoardOptionHtmls();
+        boardQuestionCard.visible = true; // FIX v100: shisha oynadan keyin oddiy matn kartasi qaytadi
         // Faqat bitta joyda chiqaramiz (card ichida)
         boardSubTextMesh.visible = false;
         hideBoardOptions();
@@ -7933,17 +7937,59 @@ var boardTitle = null;
           if (window.__zkNarrGate) window.__zkNarrGate(__end, 15000); else __end();
         }, ms);
       }
-      function __zkHoldEnd(drop) {
-        if (__zkHold.t) { clearTimeout(__zkHold.t); __zkHold.t = null; }
-        if (!__zkHold.on) return;
+      // ===== v100: natijadan keyin TARTIB: 1) shisha oyna animatsiya bilan yashirinadi, 2) kamera baraban (bosh qism)ga qaytadi =====
+      var __zkGlassTok = 0;
+      function __zkGlassOpen() {
+        var rc = document.getElementById('boardRichContainer');
+        return !!(rc && rc.style.display === 'block' && rc.style.visibility !== 'hidden');
+      }
+      function __zkCloseGlass(cb) {
+        var rc = document.getElementById('boardRichContainer');
+        if (!__zkGlassOpen()) { cb(false); return; }
+        var tok = ++__zkGlassTok;
+        rc.classList.remove('zkOpen', 'zkPre'); void rc.offsetWidth;
+        rc.classList.add('zkRichOut');
+        setTimeout(function () {
+          if (tok !== __zkGlassTok) { cb(true); return; } // shu orada yangi savol ochilgan
+          try { rc.classList.remove('zkRichOut'); } catch (e) {}
+          try { setBoardHtmlContent(''); hideBoardOptionHtmls(); } catch (e) {}
+          cb(false);
+        }, 430);
+      }
+      function __zkReturnToWheel() {
+        var tgt0 = null; try { tgt0 = cameraAnim.target; } catch (e) {}
+        __zkCloseGlass(function (cancelled) {
+          if (cancelled || __zkHold.on) return;
+          try { if (cameraAnim.target === tgt0 || !cameraAnim.active) animateCameraToDefault(); } catch (e) {}
+        });
+      }
+      function __zkHoldFinish(drop, cancelled, tgt0) {
+        __zkHold.closing = false;
         __zkHold.on = false; window.__zkResultHold = false;
         try { document.body.classList.remove('zkResultHold'); } catch (e) {}
         try { __zkFlashClear(); } catch (e) {}
         var p = __zkHold.pend; __zkHold.pend = null;
-        if (drop) return;
+        if (drop || cancelled) return;
         try { if (p) setBoardText(p[0], p[1]); } catch (e) {}
-        try { if (!gamePlayLocked && !finalResultsShown && !podiumCeremony && lastOpenedQuestionIndex === -1 && (!__zkAuto || __zkAuto.phase === 'idle')) animateCameraToDefault(); } catch (e) {}
+        try { if (!gamePlayLocked && !finalResultsShown && !podiumCeremony && lastOpenedQuestionIndex === -1 && (!__zkAuto || __zkAuto.phase === 'idle') && (tgt0 === undefined || cameraAnim.target === tgt0 || !cameraAnim.active)) animateCameraToDefault(); } catch (e) {}
         window.__zkTurnWait = !!autoTurnTimeout;
+      }
+      function __zkHoldEnd(drop, instant) {
+        if (__zkHold.t) { clearTimeout(__zkHold.t); __zkHold.t = null; }
+        if (!__zkHold.on) return;
+        if (drop || instant) {
+          // darhol tugatish (yangi savol / aylantirish / chiqish): kutayotgan yopilish animatsiyasi bekor qilinadi
+          if (__zkHold.closing) { __zkGlassTok++; try { var rc0 = document.getElementById('boardRichContainer'); if (rc0) rc0.classList.remove('zkRichOut'); } catch (e) {} }
+          __zkHoldFinish(drop, false, undefined); return;
+        }
+        if (__zkHold.closing) return;
+        if (__zkGlassOpen()) {
+          __zkHold.closing = true;
+          var tgt0 = null; try { tgt0 = cameraAnim.target; } catch (e) {}
+          __zkCloseGlass(function (cancelled) { __zkHoldFinish(false, cancelled, tgt0); });
+          return;
+        }
+        __zkHoldFinish(false, false, undefined);
       }
       function __zkOpenConfirmBase(answerLabel, optionIndex) {
         feedbackMode = 'answer';
@@ -11695,7 +11741,7 @@ var boardTitle = null;
       }
       // Savolni haqiqatan ochadi (avvalgi bosish mantig'i shu yerga ko'chirilgan)
       function __zkOpenEnvelope(idx) {
-        try { __zkHoldEnd(false); } catch (e) {}
+        try { __zkHoldEnd(false, true); } catch (e) {}
         var env = envelopeMeshes[idx];
         openedEnvelopeIndex = idx; lastOpenedQuestionIndex = idx; if (env) env.userData.isOpened = true;
         try { __zkShuffleQuestionAt(idx); } catch (zkShErr) { try { console.warn('zk shuffle', zkShErr); } catch (e2) {} }
@@ -11951,7 +11997,7 @@ var boardTitle = null;
             }
           } catch (e) { window.__zkSpinQueued = false; }
         }
-        try { __zkHoldEnd(false); } catch (e) {}
+        try { __zkHoldEnd(false, true); } catch (e) {}
         __zkCancelEnvFocus();
         focusCameraOnActivePodium();
         if (gamePlayLocked) { setBoardText('TEST YAKUNLANDI', passiveEnvelopeCount > 0 ? (passiveEnvelopeCount + ' ta konvert o‘ynalmay qoldi') : 'Barcha savollar o‘ynab bo‘lindi'); return; }
@@ -12554,7 +12600,7 @@ var boardTitle = null;
         lastOpenedQuestionIndex = -1;
         pendingAnswerText = '';
         scheduleNextGroupTurn(__zkHold.on ? __zkHold.ms : 1900);
-        if (!__zkHold.on) animateCameraToDefault(); // aks holda kamerani __zkHoldEnd qaytaradi
+        if (!__zkHold.on) __zkReturnToWheel(); // aks holda kamerani __zkHoldEnd qaytaradi
       }
       confirmYesBtn.addEventListener('click', function () {
         if (feedbackMode === 'start') {
@@ -12672,7 +12718,7 @@ var boardTitle = null;
             // Kamera darhol standart holatga qaytadi — shu bilan gilam/stol
             // modal ko'rsatilayotgan 6.5 soniya davomida ko'rinmay qolmaydi
             // va keyin birdan "sakrab" chiqmaydi.
-            if (!__zkHold.on) animateCameraToDefault();
+            if (!__zkHold.on) __zkReturnToWheel();
             removeUsedEnvelopeAndSector(badIndex);
             window.__zkTurnWait = true;
             scheduleNextGroupTurn(__zkHold.on ? __zkHold.ms : 1900);
@@ -24521,6 +24567,16 @@ html.zk-lite #boardRichContainer.zkOpen{ animation:zkRichFade .25s ease-out back
 #zqmOv .zqmPc .zqmSlot .zqmChip{ font-size:calc(clamp(14px,1.65vw,23px)*var(--zqs,1)) !important; line-height:1.18 !important; }
 #zqmPool .zqmChip{ font-size:calc(clamp(14px,1.75vw,24px)*var(--zqs,1)) !important; }
 </style>
+<style id="zk-v100-css">
+/* v100: shisha oyna yopilishi — ochilishning teskarisi (doska ichiga "yig'iladi") */
+@keyframes zkRichOut{
+  0%  { opacity:1; scale:1 1; }
+  35% { opacity:1; scale:1.02 .96; }
+  100%{ opacity:0; scale:.2 .08; }
+}
+#boardRichContainer.zkRichOut{ animation:zkRichOut .42s cubic-bezier(.5,0,.8,.5) forwards !important; pointer-events:none !important; }
+html.zk-lite #boardRichContainer.zkRichOut{ animation:zkRichFade .26s ease-in reverse forwards !important; }
+</style>
 <script id="zk-rich-autofit-js">
 (function(){
   if (window.__zkRichAF) return;
@@ -25775,7 +25831,20 @@ html.zk-gate-caps #zkAuth.promo .zkaPromo{ display:block; }
     if (!window.supabase || !window.supabase.createClient) { viewError('Kirish kutubxonasi yuklanmadi. Internetni tekshirib, qayta urinib ko‘ring.'); return; }
     try {
       sb = window.supabase.createClient(CFG.url, CFG.anonKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
-      sb.auth.onAuthStateChange(function(ev){ if (ev === 'PASSWORD_RECOVERY') viewNewPass(); else if (ev === 'SIGNED_OUT' && profile) { profile = null; drawChip(); viewAuth('login'); } });
+      sb.auth.onAuthStateChange(function(ev, ses){
+        if (ev === 'PASSWORD_RECOVERY') viewNewPass();
+        else if (ev === 'SIGNED_OUT' && profile) {
+          // FIX v99: boshqa oyna/tabda chiqilgan bo'lsa, bu oynadagi eski kutubxona qayta saqlanib ketmasin - sahifani yangilaymiz
+          var wasCloud = !!(window.__zkCloud && window.__zkCloud.active());
+          profile = null; drawChip();
+          if (wasCloud) { try { location.reload(); } catch (e) {} return; }
+          viewAuth('login');
+        }
+        else if (ev === 'SIGNED_IN' && myId && ses && ses.user && ses.user.id && ses.user.id !== myId) {
+          // FIX v99: boshqa oynada boshqa akkaunt bilan kirildi - bu oynada eski akkaunt ma'lumoti qolmasin
+          try { location.reload(); } catch (e) {}
+        }
+      });
       var s = await sb.auth.getSession();
       if (s.data && s.data.session && !/type=recovery/.test(location.hash)) await afterLogin(s.data.session.user); else if (!/type=recovery/.test(location.hash)) viewAuth('login');
     } catch (e) { viewError(niceErr(e)); }
