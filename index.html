@@ -3004,7 +3004,7 @@ body[data-zk-qtype] .boardOptionHtml .zkTypeMark{right:16px}
         </label>
       </div>
       <div class="field"><button id="startTestBtn">BOSHLASH</button></div>
-      <div class="field"><button id="adminOpenBtn">ADMIN</button></div>
+      <div class="field"><button id="adminOpenBtn">Test tahrirlash</button></div>
     </div>
 
     <div id="adminLoginOverlay">
@@ -3501,7 +3501,15 @@ body[data-zk-qtype] .boardOptionHtml .zkTypeMark{right:16px}
       function clearBoardOptionClasses(){ if(boardOptionHtmlNodes)boardOptionHtmlNodes.forEach(function(node){ if(!node)return; resetStrongMultiVisual(node); node.classList.remove('board-selected','board-multi-selected','board-correct','board-wrong','board-missed','board-reveal'); }); }
       function resetBoardAnswerState(questionData){ boardCurrentQuestion=normalizeQuestionEntry(questionData); boardAnswerMode=boardCurrentQuestion.type==='multiple'?'multiple':'single'; boardSelectedMulti=new Set(); boardQuestionLocked=false; pendingAnswer=null; pendingAnswerText=''; clearBoardOptionClasses(); showBoardMultiSubmitButton(boardAnswerMode==='multiple'); }
       function updateBoardSelectionVisuals(){ if(boardOptionHtmlNodes)boardOptionHtmlNodes.forEach(function(node,idx){ if(!node)return; var multiOn=(boardAnswerMode==='multiple'&&boardSelectedMulti.has(idx)); node.classList.toggle('board-multi-selected',multiOn); node.classList.toggle('board-selected',boardAnswerMode==='single'&&pendingAnswer===idx); if(multiOn) applyStrongMultiVisual(node); else resetStrongMultiVisual(node); }); refreshBoardOptionRenderVisuals(); showBoardMultiSubmitButton(boardAnswerMode==='multiple'); }
-      function handleBoardOptionPick(idx,label){ if(boardQuestionLocked)return; if(feedbackOverlay && feedbackOverlay.style.display==='flex')return; if(__zkHold && __zkHold.on)return; if(typeof __zkOptLocked==='function' && __zkOptLocked(idx))return; if(window.__qPhase==='reading'){ showToast('Avval boshlovchi vaqtni boshlasin','error'); return; } if(window.__qPhase==='paused'){ showToast('Vaqt to‘xtatilgan','error'); return; } idx=parseInt(idx,10); if(!isFinite(idx)||idx<0)return; label=label||getAnswerLetter(idx); if(boardAnswerMode==='multiple'){
+      // v105: vaqt boshlanmasdan variant bosilsa — matnli ogohlantirish chiqmaydi; javob qabul qilinmaydi, variant esa yengil "silkinib" javob beradi
+      (function () { var st = document.createElement('style'); st.textContent = '@keyframes zkNudge{0%,100%{transform:translateX(0)}20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}.zkNudge{animation:zkNudge .35s ease}'; document.head.appendChild(st); })();
+      function __zkEarlyNudge(idx) {
+        var i = parseInt(idx, 10); if (!isFinite(i) || i < 0) return;
+        var n = document.querySelector('[data-option-index="' + i + '"]'); if (!n) return;
+        n.classList.remove('zkNudge'); void n.offsetWidth; n.classList.add('zkNudge');
+        setTimeout(function () { try { n.classList.remove('zkNudge'); } catch (e) {} }, 420);
+      }
+      function handleBoardOptionPick(idx,label){ if(boardQuestionLocked)return; if(feedbackOverlay && feedbackOverlay.style.display==='flex')return; if(__zkHold && __zkHold.on)return; /* v109: diktor o'qiyotgan paytda ham shu zahoti belgilash mumkin */ try{ if(window.__zkEarlyStart) window.__zkEarlyStart(); }catch(e){} try{ var __zA=window.__zkAnnouncer; if(__zA && __zA.busy && __zA.busy() && window.__qPhase==='running' && __zA.stopReading) __zA.stopReading(); }catch(e){} if(typeof __zkOptLocked==='function' && __zkOptLocked(idx))return; /* v106: birinchi bosish taymerni boshlaydi; bir javobli savolda tasdiqlash oynasi uni darhol to'xtatadi */ if(window.__qPhase==='reading'){ try{ window.__zqStartTimer(); }catch(e){} if(window.__qPhase==='reading') return; } else if(window.__qPhase==='running' && !questionTimerInterval && !questionTimerPausedForConfirm){ try{ __zkEarlyNudge(idx); }catch(e){} return; } if(window.__qPhase==='paused'){ showToast('Vaqt to‘xtatilgan','error'); return; } idx=parseInt(idx,10); if(!isFinite(idx)||idx<0)return; label=label||getAnswerLetter(idx); if(boardAnswerMode==='multiple'){
           var __wasSelected = boardSelectedMulti.has(idx);
           if(__wasSelected) boardSelectedMulti.delete(idx); else boardSelectedMulti.add(idx);
           try {
@@ -4897,9 +4905,9 @@ body[data-zk-qtype] .boardOptionHtml .zkTypeMark{right:16px}
         }
         var adminBtn = document.getElementById('adminOpenBtn');
         if (adminBtn) {
-          adminBtn.textContent = 'ADMIN';
-          adminBtn.title = 'Admin';
-          adminBtn.setAttribute('aria-label', 'Admin');
+          adminBtn.textContent = 'Test tahrirlash';
+          adminBtn.title = 'Test tahrirlash';
+          adminBtn.setAttribute('aria-label', 'Test tahrirlash');
           adminBtn.classList.remove('iconOnlyBtn');
         }
       }
@@ -7201,6 +7209,7 @@ var boardTitle = null;
       try { __qManual = localStorage.getItem('zq_manual_timer') !== '0'; } catch (e) {}
 
       function armQuestionTimer(seconds) {
+        window.__qEarly = false;
         __qPendingSecs = seconds || 60;
         questionTimerTotal = __qPendingSecs;
         questionTimeLeft = __qPendingSecs;
@@ -7213,9 +7222,9 @@ var boardTitle = null;
             var __zkAutoGen = window.__timerAbortGeneration;
             updateTimerBar(1);
             setTimeout(function () {
-              if (window.__timerAbortGeneration !== __zkAutoGen || window.__qPhase !== 'running') return;
+              if (window.__timerAbortGeneration !== __zkAutoGen || window.__qPhase !== 'running' || window.__qEarly) return;
               var __zkGo = function () {
-                if (window.__timerAbortGeneration !== __zkAutoGen || window.__qPhase !== 'running') return;
+                if (window.__timerAbortGeneration !== __zkAutoGen || window.__qPhase !== 'running' || window.__qEarly) return;
                 startQuestionTimer(__qPendingSecs); qpSync();
               };
               var __zkHeld = false;
@@ -7225,7 +7234,7 @@ var boardTitle = null;
             qpSync();
             return;
           }
-          var __zkGo0 = function () { if (window.__qPhase !== 'running') return; startQuestionTimer(__qPendingSecs); qpSync(); };
+          var __zkGo0 = function () { if (window.__qPhase !== 'running' || window.__qEarly) return; startQuestionTimer(__qPendingSecs); qpSync(); };
           var __zkHeld0 = false;
           try { __zkHeld0 = !!(window.__zkAnnouncer && window.__zkAnnouncer.holdUntilRead(__zkGo0)); } catch (__zkDE) {}
           if (!__zkHeld0) { startQuestionTimer(__qPendingSecs); qpSync(); }
@@ -7240,6 +7249,22 @@ var boardTitle = null;
         updateTimerBar(1);
         qpSync();
       }
+      // v109: diktor savolni o'qiyotgan (yoki animatsiya ketayotgan) paytda ham variant belgilash mumkin:
+      // ochilish animatsiyasi tugatiladi, o'qish to'xtatiladi, taymer shu zahoti boshlanadi
+      function __zkEarlyStart() {
+        var ph = window.__qPhase;
+        var gap = (ph === 'running' && !questionTimerInterval && !questionTimerPausedForConfirm && !window.__qEarly);
+        if (ph !== 'reading' && !gap) return false;
+        window.__qEarly = true; // kutib turgan avto-start (holdUntilRead) ikkinchi marta ishga tushirmasin
+        try { __zkRevealFinish(true); } catch (e) {}
+        try { if (window.__zkAnnouncer) (window.__zkAnnouncer.stopReading || window.__zkAnnouncer.stop)(); } catch (e) {}
+        if (ph === 'reading') { window.__qPhase = 'running'; try { playClickSound(); } catch (e) {} }
+        startQuestionTimer(__qPendingSecs);
+        try { if (window.__zqmOnQuestion) window.__zqmOnQuestion(currentGroupTurn); } catch (e) {}
+        qpSync();
+        return true;
+      }
+      window.__zkEarlyStart = __zkEarlyStart;
       function hostStartTimer() {
         if (window.__qPhase !== 'reading') return;
         try { __zkRevealFinish(true); } catch (e) {}
@@ -8159,6 +8184,7 @@ var boardTitle = null;
           '</div><div class="zsSide">' +
           '<div class="zsBlock"><label>🛡 GURUH EMBLEMALARI</label><div class="zsSeg" style="margin-bottom:8px"><button type="button" id="zsRand">🎲 Tasodifiy</button><button type="button" id="zsDef">↺ Standart</button></div><div class="zsGrp" id="zsGroups"></div><div id="zsPicker"></div></div>' +
           '<div class="zsBlock"><label>🎬 NATIJALAR E‘LONI</label><label style="display:flex;gap:8px;align-items:center;font-size:13px"><input type="checkbox" id="zsIntroOn"> Natijalar oldidan fan, test va guruhlar ekranini ko‘rsatish</label></div>' +
+          '<div class="zsBlock"><label>📜 DIPLOMLAR NAMOYISHI</label><label style="display:flex;gap:8px;align-items:center;font-size:13px"><input type="checkbox" id="zsDipOn"> Nominatsiyalardan keyin diplomlarni musiqa ostida ketma-ket ko‘rsatish</label></div>' +
           '<div class="zsBlock"><label>🎁 SOVG‘A KONVERTLARI (g‘oliblar uchun)</label><label style="display:flex;gap:8px;align-items:center;font-size:13px;margin-bottom:6px"><input type="checkbox" id="zsGiftOn"> Finalda sovg‘a konvertlarini yoqish</label><textarea id="zsGiftTx" rows="3" class="zsGN" style="resize:vertical" placeholder="Har qatorda bitta sovg‘a"></textarea></div>' +
           '</div></div>' +
           '<div class="zsFoot"><div class="zsStack" id="zsStack"></div>' +
@@ -8831,7 +8857,7 @@ var boardTitle = null;
         if (!ranking || !ranking.length || !podiumGroup.children.length) return false;
         __zkEmDom(); __zkCeremonyClear(); CER.on = true; CER.auto = true; CER.skipped = false; CER.step = -1; CER.done = done;
         CER.order = ranking.slice().reverse();
-        CER.places = CER.order.map(function (r) { var p = 1; ranking.forEach(function (o) { if (o.score > r.score) p++; }); return p; });
+        CER.places = CER.order.map(function (r) { return __zkPlaceByScore(ranking, r.score); });
         document.getElementById('zkCerAuto').textContent = '⏸ Qo‘lda';
         var __skipIntro = !!window.__zkResCalcDone; window.__zkResCalcDone = false; __zkCerPanel(true, __skipIntro ? '' : 'NATIJALAR HISOBLANMOQDA…'); document.getElementById('zkCer').querySelector('.zkCtl').style.display = 'none';
         try { __zkStageBuild(CER.order, CER.places); } catch (e) {}
@@ -8950,11 +8976,11 @@ var boardTitle = null;
 
       // ===== OLTIN FINALE (v53): salyut, kubok, medallar, sovg'a konverti =====
       var __zkGiftDefault = 'Uyga vazifadan ozod 📚\nMaqtov yorlig‘i 🏅\nShirinlik 🍫\nSinf rahbaridan minnatdorchilik 💌\nBirinchi bo‘lib javob berish huquqi 🎤\n+5 ball (keyingi o‘yin uchun) ⭐';
-      function __zkGiftCfg() { var c = { on: true, nom: true, intro: true, text: __zkGiftDefault }; try { var s = JSON.parse(localStorage.getItem('zk_gift_cfg') || 'null'); if (s) { c.on = s.on !== false; c.nom = s.nom !== false; c.intro = s.intro !== false; if (typeof s.text === 'string') c.text = s.text; } } catch (e) {} return c; }
+      function __zkGiftCfg() { var c = { on: true, nom: true, intro: true, dip: true, text: __zkGiftDefault }; try { var s = JSON.parse(localStorage.getItem('zk_gift_cfg') || 'null'); if (s) { c.on = s.on !== false; c.nom = s.nom !== false; c.intro = s.intro !== false; c.dip = s.dip !== false; if (typeof s.text === 'string') c.text = s.text; } } catch (e) {} return c; }
       function __zkGiftUI(root) {
-        var on = root.querySelector('#zsGiftOn'), tx = root.querySelector('#zsGiftTx'), nm = root.querySelector('#zsNomOn'), ib = root.querySelector('#zsIntroOn'); if (!on || !tx) return;
-        var c = __zkGiftCfg(); on.checked = c.on; tx.value = c.text; if (nm) nm.checked = c.nom; if (ib) { ib.checked = c.intro; ib.addEventListener('change', save); }
-        function save() { try { localStorage.setItem('zk_gift_cfg', JSON.stringify({ on: on.checked, nom: nm ? nm.checked : true, intro: ib ? ib.checked : true, text: tx.value })); } catch (e) {} }
+        var on = root.querySelector('#zsGiftOn'), tx = root.querySelector('#zsGiftTx'), nm = root.querySelector('#zsNomOn'), ib = root.querySelector('#zsIntroOn'), dp = root.querySelector('#zsDipOn'); if (!on || !tx) return;
+        var c = __zkGiftCfg(); on.checked = c.on; tx.value = c.text; if (nm) nm.checked = c.nom; if (dp) { dp.checked = c.dip; dp.addEventListener('change', save); } if (ib) { ib.checked = c.intro; ib.addEventListener('change', save); }
+        function save() { try { localStorage.setItem('zk_gift_cfg', JSON.stringify({ on: on.checked, nom: nm ? nm.checked : true, intro: ib ? ib.checked : true, dip: dp ? dp.checked : true, text: tx.value })); } catch (e) {} }
         on.addEventListener('change', save); tx.addEventListener('input', save); if (nm) nm.addEventListener('change', save);
       }
       (function () {
@@ -9105,6 +9131,7 @@ var boardTitle = null;
       }
       function __zkFinaleStop() {
         FIN.timers.forEach(function (t) { clearTimeout(t); clearInterval(t); }); FIN.timers = []; FIN.on = false;
+        try { __zkDipShowStop(); } catch (e) {}
         var d = document.getElementById('zkFin'); if (d) d.remove();
       }
       function __zkFinaleEnd() {
@@ -9126,6 +9153,7 @@ var boardTitle = null;
         CER.order.forEach(function (r, i) { var pl = CER.places[i]; if (pl <= 3) FIN.timers.push(setTimeout(function () { if (FIN.on) __zkFinSpawn(r, pl); }, 700 + i * 260)); });
         FIN.timers.push(setTimeout(function () { var t = document.getElementById('zkFinTitle'); if (t) t.classList.add('out'); }, 6200));
         __zkFinBar('👆 Ekranni bosing — salyut yoqing!  (1–6 tugmalari: guruh salyuti)', null, null);
+        try { if (__zkGiftCfg().dip) setTimeout(function () { try { __zkDipMusicPrep(); } catch (e) {} }, 300); } catch (e) {}
         var cfg = __zkGiftCfg(), prizes = cfg.text.split('\n').map(function (s) { return s.trim().slice(0, 44); }).filter(Boolean);
         FIN.timers.push(setTimeout(function () {
           if (!FIN.on) return;
@@ -9134,7 +9162,8 @@ var boardTitle = null;
             if (cfg.on && prizes.length) __zkGiftStart(winners, prizes, cols);
             else { __zkFinBar('👆 Ekranni bosing — salyut yoqing!', 'Natijalar ▶', __zkFinaleEnd); if (CER.auto) FIN.timers.push(setTimeout(__zkFinaleEnd, 9000)); }
           };
-          if (cfg.nom) __zkNomStart(cols, afterNom); else afterNom();
+          var __afterAll = afterNom, afterNom2 = function () { if (!FIN.on) return; try { __zkDipShow(cols, __afterAll); } catch (e) { console.error(e); __afterAll(); } };
+          if (cfg.nom) __zkNomStart(cols, afterNom2); else afterNom2();
         }, 8300));
         if (!FIN.bound) {
           FIN.bound = true;
@@ -9249,21 +9278,29 @@ var boardTitle = null;
       }
       // ----- Diplom va minbar surati -----
       function __zkDl(canvas, name) { var a = document.createElement('a'); a.download = name; a.href = canvas.toDataURL('image/png'); document.body.appendChild(a); a.click(); a.remove(); }
-      // v101: rasmiy diplom. Ma'lumotlar: ro'yxatdan o'tishda kiritilgan (window.__zkProfile) + o'yin (sinf, fan) + qo'lda tuzatish (window.__zkDipOver)
+      // v102: rasmiy diplom. Ma'lumotlar: ro'yxatdan o'tishda kiritilgan (window.__zkProfile, imzo ham) + o'yin (sinf, fan) + qo'lda tuzatish (window.__zkDipOver)
       function __zkDipData() {
         var P = window.__zkProfile || {}, G = window.__zkGameInfo || {}, O = window.__zkDipOver || {};
         function pick(k, d) { return Object.prototype.hasOwnProperty.call(O, k) ? String(O[k] == null ? '' : O[k]).trim() : String(d || '').trim(); }
-        return { region: pick('region', P.region), district: pick('district', P.district), school: pick('school', P.school), cls: pick('cls', G.cls), sub: pick('sub', G.sub), teacher: pick('teacher', P.full_name) };
+        return { region: pick('region', P.region), district: pick('district', P.district), school: pick('school', P.school), cls: pick('cls', G.cls), sub: pick('sub', G.sub), teacher: pick('teacher', P.full_name), signature: pick('signature', P.signature) };
       }
       function __zkDipTexts(D, place) {
-        var BL = '__________', num = function (t) { var m = String(t || '').match(/\d+/); return m ? m[0] : ''; };
+        var BL = '__________', num = function (t) { var m = String(t || '').match(/\d+/); return m ? m[0] : ''; }, clean = function (t) { return String(t || '').replace(/\s+/g, ' ').trim(); };
+        // 1-qator: "Jizzax viloyati ta’lim va ilm-fan boshqarmasi"
+        var rg = clean(D.region); if (rg && !/(viloyati|respublikasi|shahri|shahar)$/i.test(rg)) rg += ' viloyati';
+        var line1 = (rg || (BL + ' viloyati')) + ' ta’lim va ilm-fan boshqarmasi';
+        // 2-qator: "Sharof Rashidov tumani ta’lim bo‘limiga qarashli"
+        var ds = clean(D.district);
+        if (ds) { var city = /(shahri|shahar|sh\.)$/i.test(ds); ds = ds.replace(/\s*(tumani|tuman|shahri|shahar|t\.|sh\.)\s*$/i, '').trim() + (city ? ' shahri' : ' tumani'); } else ds = BL + ' tumani';
+        var line2 = ds + ' ta’lim bo‘limiga qarashli';
         var sn = num(D.school), schoolTxt = sn ? (sn + '-sonli maktabning') : (D.school ? (D.school.replace(/\s*maktab(i)?\s*$/i, '').trim() + ' maktabining') : (BL + '-sonli maktabning'));
         var cn = num(D.cls), clsTxt = cn ? (cn + '-sinf') : (D.cls || (BL + '-sinf'));
-        var subTxt = (D.sub || BL) + ' fanidan';
+        var sb2 = clean(D.sub), subTxt;
+        if (!sb2) subTxt = BL + ' fanidan'; else if (/fanidan$/i.test(sb2)) subTxt = sb2; else if (/fani$/i.test(sb2)) subTxt = sb2 + 'dan'; else if (/fan$/i.test(sb2)) subTxt = sb2 + 'idan'; else subTxt = sb2 + ' fanidan';
         return {
-          head1: 'O‘ZBEKISTON RESPUBLIKASI', head2: 'TA’LIM VA ILM-FAN VAZIRLIGI',
-          para: (D.region || BL) + ' ta’lim va ilm-fan boshqarmasi, ' + (D.district || BL) + ' ta’lim bo‘limiga qarashli ' + schoolTxt + ' ' + clsTxt + ' o‘qituvchilari o‘rtasida ' + subTxt + ' o‘tkazilgan “Zakovat Show” intellektual o‘yinida faxrli ' + place + '-o‘rinni olganligi uchun',
-          teacher: D.teacher || '______________________'
+          head1: 'O‘ZBEKISTON RESPUBLIKASI', head2: 'TA’LIM VA ILM-FAN VAZIRLIGI', line1: line1.toUpperCase(), line2: line2.toUpperCase(),
+          para: schoolTxt + ' ' + clsTxt + ' o‘quvchilari o‘rtasida ' + subTxt + ' o‘tkazilgan “Zakovat Show” intellektual o‘yinida faxrli ' + place + '-o‘rinni olganligi uchun',
+          teacher: D.teacher || '', signature: D.signature || ''
         };
       }
       function __zkWrapLines(x, text, maxW) {
@@ -9271,43 +9308,54 @@ var boardTitle = null;
         words.forEach(function (w) { var t = cur ? cur + ' ' + w : w; if (x.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; });
         if (cur) lines.push(cur); return lines;
       }
+      function __zkSigImg(url, cb) {
+        if (!url) { cb(null); return; }
+        var C = window.__zkSigCache || (window.__zkSigCache = {}); if (C[url]) { cb(C[url]); return; }
+        var im = new Image(); im.onload = function () { C[url] = im; cb(im); }; im.onerror = function () { cb(null); }; im.src = url;
+      }
       function __zkDipCanvas(rec, tied, cb) {
         var m = __zkMetaOf(rec.index), W = 1754, H = 1240, c = document.createElement('canvas'); c.width = W; c.height = H; var x = c.getContext('2d');
         var T = __zkDipTexts(__zkDipData(), rec.place);
-        __zkEmblemImage(m, function (img) {
+        __zkEmblemImage(m, function (img) { __zkSigImg(T.signature, function (sig) {
           var bg = x.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#fffaf0'); bg.addColorStop(1, '#fbeed0'); x.fillStyle = bg; x.fillRect(0, 0, W, H);
           x.lineWidth = 14; x.strokeStyle = '#c8921f'; x.strokeRect(46, 46, W - 92, H - 92); x.lineWidth = 3; x.strokeStyle = '#e6b94a'; x.strokeRect(78, 78, W - 156, H - 156);
           [[78, 78], [W - 78, 78], [78, H - 78], [W - 78, H - 78]].forEach(function (p) { x.fillStyle = '#c8921f'; x.beginPath(); x.arc(p[0], p[1], 16, 0, 6.283); x.fill(); x.fillStyle = '#fff3c4'; x.beginPath(); x.arc(p[0], p[1], 7, 0, 6.283); x.fill(); });
           x.textAlign = 'center'; x.fillStyle = '#6a4308';
-          x.font = 'bold 36px Georgia,serif'; x.fillText(T.head1, W / 2, 170);
-          x.font = 'bold 44px Georgia,serif'; x.fillText(T.head2, W / 2, 228);
-          x.strokeStyle = '#c8921f'; x.lineWidth = 3; x.beginPath(); x.moveTo(W / 2 - 220, 252); x.lineTo(W / 2 + 220, 252); x.stroke();
-          if (img) x.drawImage(img, W / 2 - 55, 272, 110, 110);
-          // asosiy matn (foydalanuvchi ro'yxatdan o'tganda kiritgan manzil va maktab ma'lumotlari)
-          var fs = 40, lines; x.fillStyle = '#3a2600';
-          do { x.font = fs + 'px Georgia,serif'; lines = __zkWrapLines(x, T.para, W - 340); fs -= 2; } while (lines.length > 5 && fs > 26);
-          var lh = Math.round((fs + 2) * 1.42), y = 440; lines.forEach(function (ln) { x.fillText(ln, W / 2, y); y += lh; });
+          x.font = 'bold 36px Georgia,serif'; x.fillText(T.head1, W / 2, 158);
+          x.font = 'bold 44px Georgia,serif'; x.fillText(T.head2, W / 2, 212);
+          x.strokeStyle = '#c8921f'; x.lineWidth = 3; x.beginPath(); x.moveTo(W / 2 - 220, 234); x.lineTo(W / 2 + 220, 234); x.stroke();
+          if (img) x.drawImage(img, W / 2 - 50, 252, 100, 100);
+          // 1-2-qator: boshqarma va tuman ta'lim bo'limi — har biri alohida qatorda
+          var fs = 32, lines, y = 414, lh;
+          x.font = 'bold ' + fs + 'px Georgia,serif'; while (fs > 22 && Math.max(x.measureText(T.line1).width, x.measureText(T.line2).width) > W - 300) { fs -= 2; x.font = 'bold ' + fs + 'px Georgia,serif'; }
+          lh = Math.round(fs * 1.5); x.fillStyle = '#4a2f05'; x.fillText(T.line1, W / 2, y); y += lh; x.fillText(T.line2, W / 2, y); y += lh + 12;
+          // asosiy matn
+          var pf = 38; x.fillStyle = '#3a2600';
+          do { x.font = pf + 'px Georgia,serif'; lines = __zkWrapLines(x, T.para, W - 300); if (lines.length > 3 && pf > 28) pf -= 2; else break; } while (true);
+          var plh = Math.round(pf * 1.42); lines.forEach(function (ln) { x.fillText(ln, W / 2, y); y += plh; });
+          var lastBase = y - plh;
           // g'olib (guruh) nomi
-          var nm = String(rec.name || '').toUpperCase(), nfs = 92; x.font = 'bold ' + nfs + 'px Georgia,serif'; while (nfs > 40 && x.measureText(nm).width > W - 360) { nfs -= 4; x.font = 'bold ' + nfs + 'px Georgia,serif'; }
-          var ny = Math.max(y + 70, 770); x.fillStyle = '#8a5a0a'; x.fillText(nm, W / 2, ny);
-          x.font = 'italic 32px Georgia,serif'; x.fillStyle = '#8a6a22'; x.fillText(rec.score + ' ball to‘plagan' + (tied > 1 ? ' (teng ball)' : ''), W / 2, ny + 52);
+          var nm = String(rec.name || '').toUpperCase(), nfs = 88; x.font = 'bold ' + nfs + 'px Georgia,serif'; while (nfs > 40 && x.measureText(nm).width > W - 360) { nfs -= 4; x.font = 'bold ' + nfs + 'px Georgia,serif'; }
+          var ny = Math.min(Math.max(lastBase + 104, 740), 800); x.fillStyle = '#8a5a0a'; x.fillText(nm, W / 2, ny);
+          x.font = 'italic 32px Georgia,serif'; x.fillStyle = '#8a6a22'; x.fillText(rec.score + ' ball to‘plagan' + (tied > 1 ? ' (teng ball)' : ''), W / 2, ny + 50);
           // DIPLOM bilan taqdirlanadi
-          x.font = 'bold 130px Georgia,serif'; x.fillStyle = rec.place === 1 ? '#c8921f' : (rec.place === 2 ? '#7d8999' : (rec.place === 3 ? '#a85f28' : '#8a5a0a')); x.fillText('DIPLOM', W / 2, ny + 190);
-          x.font = '40px Georgia,serif'; x.fillStyle = '#3a2600'; x.fillText('bilan taqdirlanadi', W / 2, ny + 245);
-          // fan o'qituvchisi
-          x.font = '38px Georgia,serif'; x.fillStyle = '#5a3d0a'; x.fillText('Fan o‘qituvchisi: ', W / 2 - x.measureText(T.teacher).width / 2 - 8, 1088);
-          x.textAlign = 'left'; x.font = 'bold 42px Georgia,serif'; x.fillStyle = '#3a2600';
-          x.textAlign = 'center'; x.font = '38px Georgia,serif'; var lw = x.measureText('Fan o‘qituvchisi: ').width; x.font = 'bold 42px Georgia,serif'; var tw = x.measureText(T.teacher).width, tot = lw + tw, sx = W / 2 - tot / 2;
-          x.clearRect(0, 0, 0, 0);
-          x.textAlign = 'left'; x.font = '38px Georgia,serif'; x.fillStyle = '#5a3d0a'; x.fillText('Fan o‘qituvchisi: ', sx, 1088);
-          x.font = 'bold 42px Georgia,serif'; x.fillStyle = '#3a2600'; x.fillText(T.teacher, sx + lw, 1088);
-          var d = new Date(), ds = ('0' + d.getDate()).slice(-2) + '.' + ('0' + (d.getMonth() + 1)).slice(-2) + '.' + d.getFullYear();
-          x.textAlign = 'left'; x.font = '32px Georgia,serif'; x.fillStyle = '#6a4d10'; x.fillText('Sana: ' + ds, 140, 1160);
-          x.textAlign = 'right'; x.fillText('Imzo: ________', W - 140, 1160);
+          x.font = 'bold 122px Georgia,serif'; x.fillStyle = rec.place === 1 ? '#c8921f' : (rec.place === 2 ? '#7d8999' : (rec.place === 3 ? '#a85f28' : '#8a5a0a')); x.fillText('DIPLOM', W / 2, ny + 166);
+          x.font = '40px Georgia,serif'; x.fillStyle = '#3a2600'; x.fillText('bilan taqdirlanadi', W / 2, ny + 224);
+          // eng pastda: Sana (chapda) va "Fan o'qituvchisi: ______ Ism Familya" (o'ngda). Imzo shu chiziq ustiga avtomatik qo'yiladi.
+          var by = 1146, d = new Date(), ds = ('0' + d.getDate()).slice(-2) + '.' + ('0' + (d.getMonth() + 1)).slice(-2) + '.' + d.getFullYear();
+          x.textAlign = 'left'; x.font = '32px Georgia,serif'; x.fillStyle = '#6a4d10'; x.fillText('Sana: ' + ds, 140, by);
+          var lab = 'Fan o‘qituvchisi:', slotW = 300, gap = 18, tname = T.teacher || '', tfs = 40;
+          x.font = '38px Georgia,serif'; var lw = x.measureText(lab).width;
+          x.font = 'bold ' + tfs + 'px Georgia,serif'; while (tfs > 26 && x.measureText(tname).width > 460) { tfs -= 2; x.font = 'bold ' + tfs + 'px Georgia,serif'; }
+          var nw = tname ? x.measureText(tname).width : 0, sx = W - 140 - (lw + gap + slotW + (tname ? gap + nw : 0)), sx0 = sx + lw + gap;
+          x.font = '38px Georgia,serif'; x.fillStyle = '#5a3d0a'; x.fillText(lab, sx, by);
+          x.strokeStyle = '#5a3d0a'; x.lineWidth = 2; x.beginPath(); x.moveTo(sx0, by + 6); x.lineTo(sx0 + slotW, by + 6); x.stroke();
+          if (sig && sig.width) { var sc = Math.min((slotW * 1.15) / sig.width, 100 / sig.height), sw = sig.width * sc, sh = sig.height * sc; x.drawImage(sig, sx0 + slotW / 2 - sw / 2, by + 2 - sh, sw, sh); }
+          if (tname) { x.font = 'bold ' + tfs + 'px Georgia,serif'; x.fillStyle = '#3a2600'; x.fillText(tname, sx0 + slotW + gap, by); }
           cb(c);
-        });
+        }); });
       }
-      function __zkRankWithPlaces() { var rk = getRankingData(); rk.forEach(function (r) { var p = 1; rk.forEach(function (o) { if (o.score > r.score) p++; }); r.place = p; }); return rk; }
+      function __zkRankWithPlaces() { var rk = getRankingData(); rk.forEach(function (r) { r.place = __zkPlaceByScore(rk, r.score); }); return rk; }
       function __zkModal(title) {
         var old = document.getElementById('zkMod'); if (old) old.remove();
         var d = document.createElement('div'); d.id = 'zkMod'; d.className = 'zkMod'; d.innerHTML = '<h2>' + title + '</h2><div class="bar"></div><div class="body" style="width:100%;display:flex;flex-direction:column;align-items:center"></div>';
@@ -9328,6 +9376,192 @@ var boardTitle = null;
             var b = document.createElement('button'); b.type = 'button'; b.textContent = '⬇ Yuklab olish'; b.addEventListener('click', function () { __zkDl(c, 'Diplom_' + rec.place + '-orin_' + rec.name.replace(/[^\w\-]+/g, '_') + '.png'); }); card.querySelector('.t').appendChild(b);
           });
         });
+      }
+      // ----- v103: Diplomlar namoyishi (nominatsiyalardan keyin, kadrma-kadr animatsiya va musiqa bilan) -----
+      var __zkDS = { on: false, gen: 0, timers: [], raf: 0, src: null, gain: null, root: null, bound: false, adv: null };
+      var __zkDipMusic = { buf: null, busy: false, cbs: [] };
+      (function () {
+        var st = document.createElement('style');
+        st.textContent = '.zkDS{position:fixed;inset:0;z-index:91;overflow:hidden;font-family:Arial,sans-serif;color:#fff;background:radial-gradient(ellipse at 50% 45%,rgba(30,24,10,.55),rgba(4,6,14,.92) 72%);backdrop-filter:blur(3px);opacity:0;transition:opacity .9s ease}.zkDS.on{opacity:1}' +
+          '.zkDS .stage{position:absolute;inset:0;perspective:1700px;perspective-origin:50% 45%}.zkDS .dust{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}' +
+          '.zkDS .card{position:absolute;left:0;right:0;top:0;bottom:0;margin:auto;width:min(92vw,calc(66vh*1.4142));height:min(66vh,calc(92vw/1.4142));border-radius:10px;opacity:0;transform-style:preserve-3d;will-change:transform,opacity;box-shadow:0 34px 90px rgba(0,0,0,.7),0 0 0 2px rgba(255,214,102,.55),0 0 90px var(--zc,#f5c542)}' +
+          '.zkDS .card canvas{width:100%;height:100%;display:block;border-radius:10px}.zkDS .card .shine{position:absolute;inset:0;border-radius:10px;overflow:hidden;pointer-events:none}' +
+          '.zkDS .card .shine::after{content:"";position:absolute;top:-10%;bottom:-10%;width:28%;left:-40%;background:linear-gradient(100deg,rgba(255,255,255,0),rgba(255,248,214,.7),rgba(255,255,255,0));transform:skewX(-18deg)}.zkDS .card .shine.go::after{animation:zkDSShine 1.9s ease-in-out both}' +
+          '.zkDS .pl{position:absolute;top:5%;left:50%;transform:translateX(-50%);font:900 clamp(20px,4.4vh,40px) Arial;letter-spacing:5px;color:#ffe08a;text-shadow:0 4px 22px rgba(0,0,0,.6),0 0 28px rgba(245,197,66,.6);white-space:nowrap;animation:zkDSCap .9s .5s cubic-bezier(.2,1.2,.4,1) both}' +
+          '.zkDS .nm{position:absolute;left:50%;bottom:11%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;font:900 clamp(16px,3.2vh,30px) Arial;color:#fff;text-shadow:0 3px 14px rgba(0,0,0,.7);white-space:nowrap;animation:zkDSCap .9s 1.1s cubic-bezier(.2,1.2,.4,1) both}' +
+          '.zkDS .nm svg{width:clamp(30px,5.4vh,50px);height:clamp(30px,5.4vh,50px)}.zkDS .nm small{font:800 .62em Arial;color:#ffe9a8;letter-spacing:1px}.zkDS .cnt{position:absolute;top:2.4%;right:2.4%;font:800 12px Arial;letter-spacing:3px;color:#9fb4d6}' +
+          '.zkDS .dbar{position:absolute;bottom:3%;left:50%;transform:translateX(-50%);display:flex;gap:10px;z-index:6;flex-wrap:wrap;justify-content:center}.zkDS .dbar button{font:800 14px Arial;color:#1d1400;padding:11px 18px;border-radius:14px;border:1px solid #f5c542;background:linear-gradient(180deg,#ffe08a,#f5c542);cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,.4)}.zkDS .dbar button.g{background:rgba(14,24,40,.85);color:#fff;border-color:rgba(255,255,255,.35)}' +
+          '@keyframes zkDSCap{0%{opacity:0;transform:translateX(-50%) translateY(18px) scale(.9)}100%{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}}@keyframes zkDSShine{from{left:-40%}to{left:125%}}';
+        document.head.appendChild(st);
+      })();
+      function __zkDipLen() { return 8 * 4 * 60 / 66 + 2.6; }
+      function __zkDipCompose(ctx, sr) {
+        var B = 60 / 66, out = ctx.createGain(), comp = ctx.createDynamicsCompressor(), conv = ctx.createConvolver(), wet = ctx.createGain(), lp = ctx.createBiquadFilter(), ch, i, prev, d, v;
+        out.gain.value = 0.9; comp.threshold.value = -20; comp.knee.value = 20; comp.ratio.value = 3; comp.attack.value = 0.02; comp.release.value = 0.3;
+        lp.type = 'lowpass'; lp.frequency.value = 6800; lp.Q.value = 0.4;
+        var irLen = Math.floor(sr * 2.4), ir = ctx.createBuffer(2, irLen, sr);
+        for (ch = 0; ch < 2; ch++) { d = ir.getChannelData(ch); prev = 0; for (i = 0; i < irLen; i++) { v = (Math.random() * 2 - 1) * Math.pow(1 - i / irLen, 2.6); prev += (v - prev) * 0.35; d[i] = prev; } }
+        conv.buffer = ir; wet.gain.value = 0.42;
+        out.connect(lp); lp.connect(comp); lp.connect(conv); conv.connect(wet); wet.connect(comp); comp.connect(ctx.destination);
+        function mf(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+        function tone(type, m, t, dur, vol, atk, rel, det) {
+          var o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.value = mf(m); if (det) o.detune.value = det;
+          g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + atk); g.gain.setValueAtTime(vol, t + Math.max(atk + 0.01, dur - rel)); g.gain.linearRampToValueAtTime(0.0001, t + dur);
+          o.connect(g); g.connect(out); o.start(t); o.stop(t + dur + 0.05);
+        }
+        function pluck(m, t, vol) {
+          [[1, 1.6], [2, 0.9], [3.01, 0.5]].forEach(function (h) {
+            var o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.value = mf(m) * h[0];
+            g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol / (h[0] > 1 ? h[0] : 1), t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + h[1]);
+            o.connect(g); g.connect(out); o.start(t); o.stop(t + h[1] + 0.05);
+          });
+        }
+        // D major: D - A - Bm - G - D - G - A - D (har akkord 1 o'lchov)
+        var CH = [
+          { r: 38, pad: [62, 66, 69], arp: [62, 66, 69, 74] }, { r: 45, pad: [61, 64, 69], arp: [61, 64, 69, 73] },
+          { r: 47, pad: [62, 66, 71], arp: [62, 66, 71, 74] }, { r: 43, pad: [62, 67, 71], arp: [62, 67, 71, 74] },
+          { r: 38, pad: [62, 66, 69], arp: [62, 66, 69, 74] }, { r: 43, pad: [62, 67, 71], arp: [62, 67, 71, 74] },
+          { r: 45, pad: [61, 64, 69], arp: [61, 64, 69, 73] }, { r: 38, pad: [62, 66, 69], arp: [62, 66, 69, 74] }
+        ];
+        var MEL = [
+          [[78, 0, 2], [76, 2, 1], [74, 3, 1]], [[73, 0, 2], [74, 2, 1], [76, 3, 1]], [[78, 0, 2], [74, 2, 1], [71, 3, 1]], [[79, 0, 2], [78, 2, 1], [76, 3, 1]],
+          [[78, 0, 2], [81, 2, 1], [78, 3, 1]], [[79, 0, 2], [74, 2, 1], [79, 3, 1]], [[76, 0, 1], [73, 1, 1], [76, 2, 1], [81, 3, 1]], [[74, 0, 4]]
+        ], PAT = [0, 1, 2, 3, 2, 1, 2, 1];
+        CH.forEach(function (c, b) {
+          var t0 = b * 4 * B, last = b === CH.length - 1, e;
+          c.pad.forEach(function (m, k) { var dur = 4.3 * B + (last ? 2.2 : 0); tone('triangle', m - 12, t0, dur, 0.04, 0.9, last ? 2.2 : 0.9, k % 2 ? 6 : -6); tone('sine', m - 12, t0, dur, 0.03, 1.1, last ? 2.2 : 0.9, 0); });
+          tone('sine', c.r, t0, 1.9 * B, 0.2, 0.03, 0.7); if (!last) tone('sine', c.r, t0 + 2 * B, 1.9 * B, 0.15, 0.03, 0.7);
+          for (e = 0; e < (last ? 4 : 8); e++) pluck(c.arp[PAT[e]] + 12, t0 + e * B / 2, 0.085);
+          MEL[b].forEach(function (n) { var dd = n[2] * B + (last ? 2.2 : 0), rr = Math.min(last ? 2.2 : 0.6, dd * 0.5); tone('triangle', n[0], t0 + n[1] * B, dd, 0.11, 0.05, rr, 0); tone('sine', n[0], t0 + n[1] * B, dd, 0.05, 0.05, rr, 3); });
+        });
+      }
+      function __zkDipMusicPrep(cb) {
+        var M = __zkDipMusic;
+        function flush(b) { var q = M.cbs.slice(); M.cbs = []; q.forEach(function (f) { try { f(b); } catch (e) {} }); }
+        if (M.buf) { if (cb) cb(M.buf); return; } if (cb) M.cbs.push(cb); if (M.busy) return; M.busy = true;
+        try {
+          var OC = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!OC) throw new Error('no offline audio');
+          var sr = 32000, oc = new OC(2, Math.ceil(__zkDipLen() * sr), sr); __zkDipCompose(oc, sr);
+          var p = oc.startRendering();
+          if (p && p.then) p.then(function (b) { M.buf = b; M.busy = false; flush(b); }, function () { M.busy = false; flush(null); });
+          else oc.oncomplete = function (ev) { M.buf = ev.renderedBuffer; M.busy = false; flush(M.buf); };
+        } catch (e) { M.busy = false; flush(null); }
+      }
+      function __zkDipMusicStop(fast) {
+        var S = __zkDS;
+        try { if (S.src && S.gain) { var ctx = S.src.context, t = ctx.currentTime, cur = S.gain.gain.value || 0.5; S.gain.gain.cancelScheduledValues(t); S.gain.gain.setValueAtTime(cur, t); S.gain.gain.linearRampToValueAtTime(0.0001, t + (fast ? 0.25 : 1.8)); S.src.stop(t + (fast ? 0.3 : 1.9)); } } catch (e) {}
+        S.src = null; S.gain = null;
+      }
+      function __zkDipShowStop() {
+        var S = __zkDS; S.gen++; S.on = false; S.adv = null; S.timers.forEach(function (t) { clearTimeout(t); }); S.timers = [];
+        if (S.raf) { cancelAnimationFrame(S.raf); S.raf = 0; }
+        __zkDipMusicStop(true); if (S.root) { try { S.root.remove(); } catch (e) {} S.root = null; }
+      }
+      function __zkDipShow(cols, next, standalone) {
+        var cfg = __zkGiftCfg(); if (!standalone && !cfg.dip) { next(); return; }
+        var rk; try { rk = __zkRankWithPlaces(); } catch (e) { rk = []; }
+        if (!rk || !rk.length || (!standalone && !document.getElementById('zkFin'))) { next(); return; }
+        rk = rk.slice().sort(function (a, b) { return (b.place - a.place) || (b.index - a.index); });
+        __zkDipShowStop(); var S = __zkDS, gen = ++S.gen; S.on = true; S.standalone = !!standalone;
+        function alive() { return S.on && S.gen === gen && (standalone || FIN.on); }
+        var items = [], left = rk.length, started = false;
+        rk.forEach(function (rec, k) {
+          var tied = rk.filter(function (o) { return o.score === rec.score; }).length;
+          function done(c) { if (c) items[k] = { rec: rec, c: c }; if (--left === 0 && !started) { started = true; begin(); } }
+          try { __zkDipCanvas(rec, tied, done); } catch (e) { done(null); }
+        });
+        function begin() { try { begin2(); } catch (e) { console.error(e); try { __zkDipShowStop(); } catch (e2) {} try { if (standalone || FIN.on) next(); } catch (e3) {} } }
+        function begin2() {
+          items = items.filter(Boolean); if (!alive()) return; if (!items.length) { S.on = false; next(); return; }
+          var root = document.createElement('div'); root.className = 'zkDS'; root.innerHTML = '<div class="stage"></div><canvas class="dust"></canvas><div class="cnt"></div><div class="dbar"></div>';
+          (FIN.on && document.getElementById('zkFin') ? document.getElementById('zkFin') : document.body).appendChild(root); S.root = root; void root.offsetWidth; root.classList.add('on');
+          var stage = root.querySelector('.stage'), cnt = root.querySelector('.cnt'), cur = -1, prevCard = null;
+          var HOLD = 5600, IN = 2400, OUT = 1500, DRIFT = 'translate3d(0,-1.2vh,0) scale(1.05) rotateZ(-.4deg)';
+          var VAR = [
+            { i: [{ opacity: 0, transform: 'translate3d(55vw,18vh,-500px) rotateY(-55deg) rotateZ(6deg) scale(.7)' }, { opacity: 1, transform: 'translate3d(0,0,0) rotateY(0deg) rotateZ(0deg) scale(1)' }],
+              o: [{ opacity: 1, transform: DRIFT }, { opacity: 0, transform: 'translate3d(-55vw,-14vh,-400px) rotateY(50deg) rotateZ(-6deg) scale(.7)' }] },
+            { i: [{ opacity: 0, transform: 'translate3d(0,26vh,-700px) rotateX(40deg) scale(.45)', filter: 'blur(14px)' }, { opacity: 1, transform: 'translate3d(0,0,0) rotateX(0deg) scale(1)', filter: 'blur(0px)' }],
+              o: [{ opacity: 1, transform: DRIFT, filter: 'blur(0px)' }, { opacity: 0, transform: 'translate3d(0,-8vh,300px) scale(1.35)', filter: 'blur(12px)' }] },
+            { i: [{ opacity: 0, transform: 'translate3d(0,0,-300px) rotateY(-100deg) scale(.8)' }, { opacity: 1, transform: 'translate3d(0,0,0) rotateY(0deg) scale(1)' }],
+              o: [{ opacity: 1, transform: DRIFT }, { opacity: 0, transform: 'translate3d(0,0,-300px) rotateY(100deg) scale(.8)' }] }
+          ];
+          // oltin changlar
+          (function () {
+            var cv = root.querySelector('canvas.dust'), w = cv.width = window.innerWidth, h = cv.height = window.innerHeight, cx = cv.getContext('2d'), n = __zkLowEnd ? 26 : 56, ps = [], i;
+            for (i = 0; i < n; i++) ps.push({ x: Math.random() * w, y: Math.random() * h, r: 0.8 + Math.random() * 2.2, v: 8 + Math.random() * 22, ph: Math.random() * 6.28, sw: 10 + Math.random() * 24 });
+            var last = performance.now();
+            (function tick(now) {
+              if (!alive()) return; S.raf = requestAnimationFrame(tick);
+              var dt = Math.min(0.05, (now - last) / 1000); last = now; cx.clearRect(0, 0, w, h);
+              ps.forEach(function (p) { p.y -= p.v * dt; p.ph += dt * 2; if (p.y < -10) { p.y = h + 10; p.x = Math.random() * w; } cx.globalAlpha = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(p.ph)); cx.fillStyle = '#ffe9a8'; cx.beginPath(); cx.arc(p.x + Math.sin(p.ph * 0.6) * p.sw, p.y, p.r, 0, 6.283); cx.fill(); });
+              cx.globalAlpha = 1;
+            })(performance.now());
+          })();
+          // musiqa
+          __zkDipMusicPrep(function (buf) {
+            if (!alive() || !buf) return;
+            try {
+              var ctx = ensureAudioContext(); if (!ctx) return; if (ctx.state === 'suspended' && ctx.resume) ctx.resume();
+              var src = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime; src.buffer = buf; src.loop = true;
+              g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.5, t + 2.5); src.connect(g); g.connect(ctx.destination); src.start(); S.src = src; S.gain = g;
+            } catch (e) {}
+          });
+          function finish() {
+            if (!alive()) return; S.timers.forEach(function (t) { clearTimeout(t); }); S.timers = [];
+            __zkDipMusicStop(false); root.classList.remove('on'); S.on = false; S.gen++; S.adv = null; S.root = null;
+            if (S.raf) { cancelAnimationFrame(S.raf); S.raf = 0; }
+            setTimeout(function () { try { root.remove(); } catch (e) {} }, 1100);
+            var fb2 = document.getElementById('zkFinBar'); if (fb2 && !standalone) fb2.innerHTML = '';
+            setTimeout(function () { if (standalone || FIN.on) next(); }, 500);
+          }
+          function go(i) {
+            if (!alive()) return; S.timers.forEach(function (t) { clearTimeout(t); }); S.timers = [];
+            if (i >= items.length) { finish(); return; }
+            var old = prevCard; if (old) setTimeout(function () { try { old.remove(); } catch (e) {} }, 1700);
+            var it = items[i], m = __zkMetaOf(it.rec.index), v = VAR[i % VAR.length], card = document.createElement('div'), sh = document.createElement('div');
+            cur = i; card.className = 'card'; card.style.setProperty('--zc', m.color); card.appendChild(it.c); sh.className = 'shine'; card.appendChild(sh); stage.appendChild(card); prevCard = card;
+            Array.prototype.slice.call(root.querySelectorAll('.pl,.nm')).forEach(function (e) { e.remove(); });
+            var medal = { 1: '🥇', 2: '🥈', 3: '🥉' }[it.rec.place] || '🎖️';
+            var pl = document.createElement('div'); pl.className = 'pl'; pl.textContent = medal + ' ' + it.rec.place + '-O‘RIN'; root.appendChild(pl);
+            var nm = document.createElement('div'); nm.className = 'nm'; nm.innerHTML = __zkEmblemSVG(m, 46) + '<span>' + __zkEsc(it.rec.name) + '</span><small>' + it.rec.score + ' BALL</small>'; root.appendChild(nm);
+            cnt.textContent = 'DIPLOM ' + (i + 1) + ' / ' + items.length;
+            card.animate(v.i, { duration: IN, easing: 'cubic-bezier(.16,.84,.3,1)', fill: 'forwards' });
+            try { __zkWhoosh(); } catch (e) {}
+            S.timers.push(setTimeout(function () {
+              if (!alive()) return;
+              try { __zkConfetti2(FX2.w / 2, FX2.h * 0.3, __zkLowEnd ? 30 : 60); if (it.rec.place <= 3) { __zkBurst2(FX2.w * (0.3 + 0.4 * Math.random()), FX2.h * 0.25, [m.color, __zkMix(m.color, '#ffffff', 0.45), '#ffd54a']); __zkApplause(0.9, 2.6); } } catch (e) {}
+            }, IN - 500));
+            S.timers.push(setTimeout(function () {
+              if (!alive()) return;
+              card.animate([{ transform: 'translate3d(0,0,0) scale(1) rotateZ(0deg)' }, { transform: DRIFT }], { duration: HOLD, easing: 'ease-in-out', fill: 'forwards' }); sh.classList.add('go');
+            }, IN));
+            S.timers.push(setTimeout(function () {
+              if (!alive()) return;
+              card.animate(v.o, { duration: OUT, easing: 'cubic-bezier(.5,0,.8,.4)', fill: 'forwards' });
+              S.timers.push(setTimeout(function () { go(i + 1); }, i === items.length - 1 ? OUT * 0.7 : 600));
+            }, IN + HOLD));
+            var fb = document.getElementById('zkFinBar'); if (fb) fb.innerHTML = '';
+            var bar = root.querySelector('.dbar'); bar.innerHTML = '';
+            var nb = document.createElement('button'); nb.type = 'button'; nb.textContent = i < items.length - 1 ? 'Keyingi diplom ▶' : (standalone ? 'Yopish ✕' : 'Davom etish ▶'); nb.addEventListener('click', advance); bar.appendChild(nb);
+            if (i < items.length - 1) { var sk = document.createElement('button'); sk.type = 'button'; sk.className = 'g'; sk.textContent = standalone ? 'Yopish ✕' : 'Namoyishni o‘tkazish ⏭'; sk.addEventListener('click', finish); bar.appendChild(sk); }
+          }
+          function advance() {
+            if (!alive() || cur < 0) return; var c = prevCard, vv = VAR[cur % VAR.length], k = cur;
+            S.timers.forEach(function (t) { clearTimeout(t); }); S.timers = [];
+            if (c) c.animate(vv.o, { duration: 700, easing: 'ease-in', fill: 'forwards' });
+            S.timers.push(setTimeout(function () { go(k + 1); }, 350));
+          }
+          S.adv = advance; S.fin = finish;
+          if (!S.bound) {
+            S.bound = true;
+            document.addEventListener('keydown', function (e) {
+              if (!S.on || !S.adv) return; var tg = e.target && e.target.tagName; if (tg === 'INPUT' || tg === 'TEXTAREA') return;
+              if (e.key === 'Escape') { if (S.standalone && S.fin) { e.preventDefault(); S.fin(); } return; }
+              if (e.key === ' ' || e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); S.adv(); }
+            });
+          }
+          S.timers.push(setTimeout(function () { go(0); }, 900));
+        }
       }
       // ----- O'yin xronikasi (poyga diagrammasi) -----
       function __zkRaceOpen() {
@@ -9362,14 +9596,15 @@ var boardTitle = null;
       }
       function __zkPostMake() {
         var el = document.createElement('div'); el.id = 'zkPost';
-        el.innerHTML = '<button type="button" id="zkPostDip">📜 Diplomlar va surat</button><button type="button" id="zkPostRace">📊 Xronika</button>';
+        el.innerHTML = '<button type="button" id="zkPostShow">🎬 Diplomlar namoyishi</button><button type="button" id="zkPostDip">📜 Diplomlar va surat</button><button type="button" id="zkPostRace">📊 Xronika</button>';
         document.body.appendChild(el);
+        el.querySelector('#zkPostShow').addEventListener('click', function () { try { __zkDipShow(null, function () {}, true); } catch (e) { console.error(e); } });
         el.querySelector('#zkPostDip').addEventListener('click', function () { try { __zkDipOpen(); } catch (e) { console.error(e); } });
         el.querySelector('#zkPostRace').addEventListener('click', function () { try { __zkRaceOpen(); } catch (e) { console.error(e); } });
         return el;
       }
       function __zkPostFrame() {
-        var show = typeof finalResultsShown !== 'undefined' && finalResultsShown && !FIN.on && !CER.on, el = document.getElementById('zkPost');
+        var show = typeof finalResultsShown !== 'undefined' && finalResultsShown && !FIN.on && !CER.on && !__zkDS.on, el = document.getElementById('zkPost');
         if (show && !el) el = __zkPostMake(); if (el) el.style.display = show ? 'flex' : 'none';
         if (!show) { var m = document.getElementById('zkMod'); if (m && typeof finalResultsShown !== 'undefined' && !finalResultsShown) m.remove(); }
       }
@@ -9765,10 +10000,249 @@ var boardTitle = null;
         window.__zkAuthPromo = P;
       })();
 
+      // ===== v104: O'YINNI DAVOM ETTIRISH — nazorat nuqtalari (brauzer xotirasi + bulut nusxa) =====
+      // Svet o'chsa yoki platformadan chiqib ketilsa: o'sha sinf, fan va testni tanlab "Boshlash" bosilganda
+      // tugallanmagan o'yin topiladi va qolgan joyidan davom ettiriladi (ballar, navbat, ishlatilgan konvertlar, seriya).
+      var __zkCp = { gid: '', ckey: '', cfg: null, drum: [], hashes: [], base: null, baseStr: '', baseLocal: false, baseCloud: false, tl: 0, tc: 0, lastCloud: 0, lastJs: '', restoring: false, pill: false, rs: null, cache: { at: 0, rows: [] } };
+      (function () {
+        var st = document.createElement('style');
+        st.textContent = '.zkRS{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:16px;background:radial-gradient(ellipse at 50% 40%,rgba(18,30,52,.78),rgba(3,6,14,.93));backdrop-filter:blur(6px);font-family:Arial,sans-serif;animation:zkRSin .35s ease both}' +
+          '.zkRSc{width:min(620px,100%);max-height:92vh;overflow:auto;border-radius:22px;padding:20px;background:linear-gradient(160deg,rgba(24,40,70,.97),rgba(10,18,34,.97));border:1px solid rgba(120,200,255,.28);box-shadow:0 30px 90px rgba(0,0,0,.65),inset 0 0 0 1px rgba(255,214,102,.1);color:#eaf6ff}' +
+          '.zkRS .h{display:flex;gap:14px;align-items:center;margin-bottom:6px}.zkRS .ic{flex:0 0 auto;width:50px;height:50px;border-radius:15px;display:grid;place-items:center;font-size:25px;background:linear-gradient(135deg,#ffe08a,#f5a623);color:#1d1400;box-shadow:0 8px 22px rgba(245,166,35,.4)}' +
+          '.zkRS .t{font:900 20px Arial}.zkRS .s{font:13px Arial;color:#9fb8d6;margin-top:3px}' +
+          '.zkRS .rc{margin-top:12px;padding:14px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.13);animation:zkRSin .4s ease both}' +
+          '.zkRS .rt{font:800 15px Arial;color:#fff}.zkRS .rm{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 10px;font:12px Arial;color:#9fb8d6}' +
+          '.zkRS .bd{padding:2px 8px;border-radius:99px;font:800 11px Arial;background:rgba(122,215,255,.14);color:#9fe0ff;border:1px solid rgba(122,215,255,.3)}.zkRS .bd.w{background:rgba(255,160,60,.14);color:#ffc98a;border-color:rgba(255,160,60,.35)}' +
+          '.zkRS .bar{height:9px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}.zkRS .bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#34e0a1,#7ad7ff)}.zkRS .pg{display:flex;justify-content:space-between;font:700 12px Arial;color:#bcd2ea;margin:0 0 6px}' +
+          '.zkRS .chs{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.zkRS .ch{padding:6px 11px;border-radius:99px;background:rgba(255,255,255,.08);font:700 12px Arial;color:#eaf6ff}.zkRS .ch.l{background:linear-gradient(135deg,#ffe08a,#f5c542);color:#2a1d00}' +
+          '.zkRS .ac{display:flex;gap:8px}.zkRS button{font:800 14px Arial;border-radius:13px;padding:12px 16px;cursor:pointer;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.07);color:#eaf6ff;transition:transform .15s,background .15s}.zkRS button:hover{background:rgba(255,255,255,.14)}.zkRS button:active{transform:scale(.97)}' +
+          '.zkRS button.go{flex:1;color:#10240f;border-color:#6ff0b0;background:linear-gradient(180deg,#8bf7c6,#34d399);box-shadow:0 8px 22px rgba(52,211,153,.35)}.zkRS button.go:disabled{opacity:.7;cursor:wait}.zkRS button.rm2{padding:12px 13px;color:#ffb4b4}' +
+          '.zkRS .ft{display:flex;gap:8px;margin-top:16px}.zkRS .ft button{flex:1}.zkRS .hint{font:12px Arial;color:#8aa5c4;margin-top:8px;text-align:center}' +
+          '#zkCpPill{position:fixed;right:14px;bottom:14px;z-index:99990;padding:8px 14px;border-radius:99px;background:rgba(14,24,40,.88);border:1px solid rgba(120,255,200,.4);color:#bff7e0;font:700 12px Arial,sans-serif;opacity:0;transform:translateY(8px);transition:opacity .35s,transform .35s;pointer-events:none}#zkCpPill.on{opacity:1;transform:none}' +
+          '@keyframes zkRSin{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}';
+        document.head.appendChild(st);
+      })();
+      function cpHash(q) {
+        var n; try { n = normalizeQuestionEntry(q); } catch (e) { n = q; }
+        var t = JSON.stringify([n && n.question, n && n.options, n && n.correct, n && n.points]), h = 2166136261, i;
+        for (i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); }
+        return (h >>> 0).toString(36);
+      }
+      function cpUid() { return window.__zkUid || 'guest'; }
+      function cpDev() { try { var d = localStorage.getItem('zk_dev'); if (!d) { d = Math.random().toString(36).slice(2, 8); localStorage.setItem('zk_dev', d); } return d; } catch (e) { return 'x'; } }
+      function cpLK(ckey, base) { return (base ? 'zk_cpb:' : 'zk_cp:') + cpUid() + ':' + ckey; }
+      function cpAgo(ts) { var m = Math.max(0, Math.round((Date.now() - ts) / 60000)); if (m < 1) return 'hozirgina'; if (m < 60) return m + ' daqiqa oldin'; var h = Math.round(m / 60); return h < 24 ? h + ' soat oldin' : Math.round(h / 24) + ' kun oldin'; }
+      function cpPill(text) {
+        var p = document.getElementById('zkCpPill'); if (!p) { p = document.createElement('div'); p.id = 'zkCpPill'; document.body.appendChild(p); }
+        p.textContent = text; p.classList.add('on'); clearTimeout(p._t); p._t = setTimeout(function () { p.classList.remove('on'); }, 1700);
+      }
+      function cpRemain() {
+        var C = __zkCp, used = [], out = [];
+        currentQuestions.forEach(function (q) { for (var i = 0; i < C.drum.length; i++) if (!used[i] && C.drum[i] === q) { used[i] = 1; out.push(i); return; } });
+        return out;
+      }
+      function cpSnap() {
+        var C = __zkCp, sc = [], nm = [], st = {};
+        groupScores.forEach(function (g) { sc.push(g.score); nm.push(g.name); });
+        try { if (window.__zkScoring && window.__zkScoring.snap) st = window.__zkScoring.snap(); } catch (e) {}
+        return { v: 1, gid: C.gid, ckey: C.ckey, cls: C.cfg.cls, sub: C.cfg.sub, test: C.cfg.testName, g: activeGroupCount, sc: sc, nm: nm, turn: currentGroupTurn, played: playedQuestionCount, playable: initialPlayableQuestionCount, passive: passiveEnvelopeCount, total: C.drum.length, qpg: C.cfg.questionsPerGroup, remain: cpRemain(), st: st, fin: !!finalResultsShown, ts: Date.now(), dev: cpDev() };
+      }
+      function cpSaveLocal() {
+        var C = __zkCp; if (!C.gid || !C.cfg || !groupScores.length) return null;
+        var snap = cpSnap(), sig = JSON.stringify([snap.sc, snap.turn, snap.played, snap.remain, snap.st, snap.fin]);
+        if (sig === C.lastJs && C.baseLocal) return snap;
+        C.lastJs = sig;
+        try {
+          localStorage.setItem(cpLK(C.ckey), JSON.stringify(snap));
+          if (!C.baseLocal) { localStorage.setItem(cpLK(C.ckey, true), C.baseStr); C.baseLocal = true; }
+        } catch (e) { cpPurge(); try { localStorage.setItem(cpLK(C.ckey), JSON.stringify(snap)); } catch (e2) {} }
+        return snap;
+      }
+      function cpSaveCloud() {
+        var C = __zkCp, CL = window.__zkCpCloud; if (!C.gid || !C.cfg || !CL || !CL.ok() || C.restoring) return;
+        var snap = cpSnap(), want = C.pill; C.pill = false; C.lastCloud = Date.now();
+        (C.baseCloud ? Promise.resolve(true) : CL.put(C.ckey + '#base', C.base)).then(function (ok) {
+          if (!ok) return false; C.baseCloud = true; return CL.put(C.ckey, snap);
+        }).then(function (ok) { if (ok) { C.cache.at = 0; if (want) cpPill('☁ Bulutga saqlandi'); } else if (want) cpPill('💾 Shu kompyuterga saqlandi'); });
+      }
+      function __zkCpMark(important) {
+        var C = __zkCp; if (!C.gid || C.restoring) return;
+        if (important) { C.pill = true; cpSaveLocal(); } else if (!C.tl) C.tl = setTimeout(function () { C.tl = 0; cpSaveLocal(); }, 250);
+        if (!C.tc) { var wait = Math.max(important ? 700 : 2500, 4000 - (Date.now() - C.lastCloud)); C.tc = setTimeout(function () { C.tc = 0; cpSaveCloud(); }, wait); }
+      }
+      function __zkCpFinal() { var C = __zkCp; if (!C.gid || C.restoring) return; C.pill = true; cpSaveLocal(); cpSaveCloud(); }
+      function cpFlush() {
+        var C = __zkCp; if (!C.gid || C.restoring) return;
+        var snap = cpSaveLocal(), CL = window.__zkCpCloud; if (snap && CL && CL.beacon) { try { CL.beacon(C.ckey, snap); } catch (e) {} }
+      }
+      window.addEventListener('pagehide', cpFlush);
+      document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') cpFlush(); });
+      function cpPurge() {
+        try {
+          var now = Date.now(), del = [], i, k, v;
+          for (i = 0; i < localStorage.length; i++) {
+            k = localStorage.key(i); if (!k || (k.indexOf('zk_cp:') !== 0 && k.indexOf('zk_cpb:') !== 0)) continue;
+            try { v = k.indexOf('zk_cp:') === 0 ? JSON.parse(localStorage.getItem(k)) : null; } catch (e) { v = null; }
+            if (k.indexOf('zk_cp:') === 0 && (!v || now - v.ts > 72 * 3600000)) { del.push(k); del.push(k.replace('zk_cp:', 'zk_cpb:')); }
+          }
+          del.forEach(function (k) { localStorage.removeItem(k); });
+        } catch (e) {}
+      }
+      setTimeout(cpPurge, 7000);
+      // ---- o'yin boshlanishi / tiklanishi ----
+      function __zkCpBegin(config) {
+        var C = __zkCp, rs = C.rs; C.rs = null; clearTimeout(C.tl); clearTimeout(C.tc); C.tl = C.tc = 0; C.lastJs = ''; C.pill = false;
+        C.cfg = { cls: config.cls, sub: config.sub, testName: config.testName, questionsPerGroup: config.questionsPerGroup };
+        C.ckey = [config.cls, config.sub, config.testName].join('|'); C.baseLocal = false; C.baseCloud = false;
+        if (rs) {
+          C.gid = rs.cp.gid; C.drum = rs.drum; C.hashes = rs.base.h || rs.drum.map(cpHash); C.base = rs.base; C.baseStr = rs.baseStr || JSON.stringify(rs.base); C.baseLocal = !!rs.baseLocal; C.baseCloud = !!rs.baseCloud;
+          C.restoring = true;
+          try {
+            rs.cp.sc.forEach(function (v, i) { if (groupScores[i]) groupScores[i].score = v; });
+            currentGroupTurn = Math.min(Math.max(0, rs.cp.turn | 0), Math.max(0, activeGroupCount - 1));
+            playedQuestionCount = rs.cp.played | 0;
+            if (window.__zkScoring && window.__zkScoring.restore) window.__zkScoring.restore(rs.cp.st);
+            updatePodiumScores();
+          } finally { C.restoring = false; }
+          return rs;
+        }
+        C.gid = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        C.drum = config.allQuestions.slice(); C.hashes = C.drum.map(cpHash);
+        var meta = null; try { meta = JSON.parse(JSON.stringify(window.__zkGroupMeta || [])); } catch (e) {}
+        var base = { gid: C.gid, h: C.hashes, q: C.drum, meta: meta }, js = '';
+        try {
+          js = JSON.stringify(base);
+          if (js.length > 1400000) { base = { gid: C.gid, h: C.hashes, q: null, meta: meta }; js = JSON.stringify(base); }
+          if (js.length > 1400000) { base = { gid: C.gid, h: C.hashes, q: null, meta: null }; js = JSON.stringify(base); }
+        } catch (e) { base = { gid: C.gid, h: C.hashes, q: null, meta: null }; js = JSON.stringify(base); }
+        C.base = base; C.baseStr = js; cpSaveLocal();
+        return null;
+      }
+      function __zkCpAfter(rs) {
+        if (!rs) return;
+        var tries = 0, iv = setInterval(function () {
+          tries++; if (!introMode || tries > 14) { clearInterval(iv); return; }
+          try { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); } catch (e) {}
+        }, 400);
+        setTimeout(function () { try { showToast('✅ O‘yin tiklandi: ' + (rs.cp.played | 0) + '/' + (rs.cp.playable | 0) + ' savol o‘ynalgan edi', 'success'); } catch (e) {} }, 1700);
+        if (!rs.cp.remain.length || rs.cp.fin) {
+          var t2 = 0, iv2 = setInterval(function () {
+            t2++; if (t2 > 50) { clearInterval(iv2); return; }
+            if (introMode) return; clearInterval(iv2);
+            try { gamePlayLocked = true; showFinalResults(); } catch (e) { console.error(e); }
+          }, 300);
+        }
+      }
+      // ---- topish: shu kompyuter + bulut ----
+      function cpLocalItems() {
+        var out = [], pre = 'zk_cp:' + cpUid() + ':', i, k, v;
+        try { for (i = 0; i < localStorage.length; i++) { k = localStorage.key(i); if (k && k.indexOf(pre) === 0) { try { v = JSON.parse(localStorage.getItem(k)); if (v && v.v === 1) out.push({ cp: v, local: true, cloud: false }); } catch (e) {} } } } catch (e) {}
+        return out;
+      }
+      function cpCloudRows(maxWait) {
+        var CL = window.__zkCpCloud, K = __zkCp.cache;
+        if (!CL || !CL.ok()) return Promise.resolve([]);
+        if (Date.now() - K.at < 90000) return Promise.resolve(K.rows);
+        var p = CL.list().then(function (rows) { K.rows = rows; K.at = Date.now(); return rows; });
+        return Promise.race([p, new Promise(function (r) { setTimeout(function () { r(K.rows); }, maxWait); })]);
+      }
+      setTimeout(function () { cpCloudRows(4000); }, 6000); setTimeout(function () { cpCloudRows(4000); }, 25000);
+      function cpFind(cls, sub, test) {
+        return cpCloudRows(1200).then(function (rows) {
+          var map = {}, now = Date.now();
+          function add(it) {
+            var cp = it.cp; if (!cp || cp.v !== 1 || !cp.gid || !cp.remain || !cp.sc) return;
+            if (now - cp.ts > (cp.fin ? 12 : 72) * 3600000) return; if (cp.cls !== cls || cp.sub !== sub) return;
+            if (!(cp.test === test || cp.test === 'Barcha testlar' || test === 'Barcha testlar')) return; if (!(cp.played > 0 || cp.fin)) return;
+            var m = map[cp.gid]; if (!m) map[cp.gid] = it; else { m.local = m.local || it.local; m.cloud = m.cloud || it.cloud; if (cp.ts > m.cp.ts) m.cp = cp; }
+          }
+          cpLocalItems().forEach(add); (rows || []).forEach(function (r) { add({ cp: r.state, local: false, cloud: true }); });
+          return Object.keys(map).map(function (k) { return map[k]; }).sort(function (a, b) { return b.cp.ts - a.cp.ts; }).slice(0, 3);
+        });
+      }
+      function cpDelete(item) {
+        var ck = item.cp.ckey; try { localStorage.removeItem(cpLK(ck)); localStorage.removeItem(cpLK(ck, true)); } catch (e) {}
+        try { var CL = window.__zkCpCloud; if (CL && CL.ok()) CL.del(ck); } catch (e) {} __zkCp.cache.at = 0;
+      }
+      async function cpLoadBase(item) {
+        var ck = item.cp.ckey, s, b;
+        try { s = localStorage.getItem(cpLK(ck, true)); if (s) { b = JSON.parse(s); if (b && b.h && b.gid === item.cp.gid) { item.baseStr = s; item.baseLocal = true; return b; } } } catch (e) {}
+        var CL = window.__zkCpCloud; if (CL && CL.ok()) { b = await CL.get(ck + '#base'); if (b && b.h && b.gid === item.cp.gid) { item.baseCloud = true; return b; } }
+        return null;
+      }
+      async function cpDrumFromLibrary(cp, hashes) {
+        try { var Z = window.__zkCloud && window.__zkCloud.lazy; if (Z && Z.ensureSubject) await Z.ensureSubject(cp.cls, cp.sub); } catch (e) {}
+        var map = {};
+        getStartLibraryCandidates().forEach(function (lib) {
+          var subj = lib && lib[cp.cls] && lib[cp.cls][cp.sub]; if (!subj) return;
+          Object.keys(subj).forEach(function (t) { var list = subj[t]; if (Array.isArray(list)) list.forEach(function (q) { map[cpHash(q)] = q; }); });
+        });
+        var drum = hashes.map(function (h) { return map[h] || null; });
+        for (var i = 0; i < cp.remain.length; i++) if (!drum[cp.remain[i]]) return null;
+        return drum;
+      }
+      async function cpResume(item) {
+        var cp = item.cp, base = await cpLoadBase(item);
+        if (!base) { showToast('Saqlangan o‘yin ma’lumoti topilmadi. Yangidan boshlang.', 'error'); return false; }
+        var drum = base.q && base.q.length ? base.q : await cpDrumFromLibrary(cp, base.h);
+        if (!drum) { showToast('Test o‘zgartirilgan: eski savollar topilmadi. Yangidan boshlang.', 'error'); return false; }
+        var remaining = [], i; for (i = 0; i < cp.remain.length; i++) { if (drum[cp.remain[i]] != null) remaining.push(drum[cp.remain[i]]); }
+        var cfg = { cls: cp.cls, sub: cp.sub, testName: cp.test, allQuestions: remaining, totalQuestions: cp.total, groupCount: cp.g, playableCount: cp.playable, passiveCount: cp.passive, questionsPerGroup: cp.qpg };
+        try { if (base.meta && base.meta.length) window.__zkGroupMeta = base.meta; } catch (e) {}
+        window.__zkGameInfo = { cls: cp.cls, sub: cp.sub, test: cp.test };
+        __zkCp.rs = { cp: cp, drum: drum, base: base, baseStr: item.baseStr || '', baseLocal: !!item.baseLocal, baseCloud: !!item.baseCloud };
+        feedbackMode = 'start'; pendingStartConfig = cfg; document.getElementById('confirmYesBtn').click();
+        return true;
+      }
+      // ---- "Davom ettirish" oynasi ----
+      function cpEl(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+      function cpDialog(items, startFresh) {
+        var old = document.getElementById('zkRS'); if (old) old.remove();
+        var ov = cpEl('div', 'zkRS'); ov.id = 'zkRS'; var box = cpEl('div', 'zkRSc'); ov.appendChild(box);
+        var hd = cpEl('div', 'h'); hd.appendChild(cpEl('div', 'ic', '⏯'));
+        var tt = cpEl('div'); tt.appendChild(cpEl('div', 't', 'Tugallanmagan o‘yin topildi')); tt.appendChild(cpEl('div', 's', 'Qoldirilgan joyidan davom ettirishingiz mumkin')); hd.appendChild(tt); box.appendChild(hd);
+        var list = cpEl('div'); box.appendChild(list);
+        function close() { document.removeEventListener('keydown', onKey, true); ov.remove(); }
+        function onKey(e) { if (e.key === 'Escape') { e.preventDefault(); close(); } }
+        document.addEventListener('keydown', onKey, true);
+        function card(item) {
+          var cp = item.cp, rc = cpEl('div', 'rc'); rc.appendChild(cpEl('div', 'rt', [cp.cls, cp.sub, cp.test].filter(Boolean).join(' · ')));
+          var rm = cpEl('div', 'rm'); rm.appendChild(cpEl('span', '', cpAgo(cp.ts)));
+          if (item.cloud) rm.appendChild(cpEl('span', 'bd', '☁ bulut')); if (item.local) rm.appendChild(cpEl('span', 'bd', '💾 shu kompyuter'));
+          if (cp.fin) rm.appendChild(cpEl('span', 'bd w', '🏁 natijalar e’lon qilingan'));
+          if (cp.dev && cp.dev !== cpDev() && Date.now() - cp.ts < 30000) rm.appendChild(cpEl('span', 'bd w', '⚠ boshqa qurilmada hozir o‘ynalayotgan bo‘lishi mumkin'));
+          rc.appendChild(rm);
+          var pl = Math.max(1, cp.playable | 0), pd = Math.min(pl, cp.played | 0), pg = cpEl('div', 'pg'); pg.appendChild(cpEl('span', '', 'O‘ynalgan savollar')); pg.appendChild(cpEl('span', '', pd + ' / ' + pl)); rc.appendChild(pg);
+          var bar = cpEl('div', 'bar'), fill = cpEl('i'); fill.style.width = Math.round(pd / pl * 100) + '%'; bar.appendChild(fill); rc.appendChild(bar);
+          var order = cp.sc.map(function (s, i) { return { n: (cp.nm && cp.nm[i]) || ((i + 1) + '-guruh'), s: s, i: i }; }).sort(function (a, b) { return b.s - a.s; }), top = order.length ? order[0].s : 0, chs = cpEl('div', 'chs');
+          order.forEach(function (o) { chs.appendChild(cpEl('span', 'ch' + (o.s === top && top > 0 ? ' l' : ''), (o.s === top && top > 0 ? '👑 ' : '') + o.n + ': ' + o.s)); });
+          rc.appendChild(chs);
+          var ac = cpEl('div', 'ac'), go = cpEl('button', 'go', cp.fin ? '🏁 Natijalarni qayta ko‘rsatish' : '▶ Davom ettirish'), del = cpEl('button', 'rm2', '🗑'); del.title = 'Bu saqlangan o‘yinni o‘chirish'; go.type = del.type = 'button';
+          go.addEventListener('click', function () {
+            go.disabled = true; var t0 = go.textContent; go.textContent = 'Yuklanmoqda…';
+            cpResume(item).then(function (ok) { if (ok) close(); else { go.disabled = false; go.textContent = t0; } }, function (e) { console.error(e); go.disabled = false; go.textContent = t0; showToast('Tiklashda xatolik', 'error'); });
+          });
+          del.addEventListener('click', function () { if (!confirm('Bu saqlangan o‘yin butunlay o‘chirilsin?')) return; cpDelete(item); rc.remove(); items = items.filter(function (x) { return x !== item; }); if (!items.length) { close(); startFresh(); } });
+          ac.appendChild(go); ac.appendChild(del); rc.appendChild(ac); return rc;
+        }
+        items.forEach(function (it) { list.appendChild(card(it)); });
+        var ft = cpEl('div', 'ft'), nw = cpEl('button', '', '↺ Yangidan boshlash'), cn = cpEl('button', '', 'Bekor qilish'); nw.type = cn.type = 'button';
+        nw.addEventListener('click', function () { close(); startFresh(); }); cn.addEventListener('click', close); ft.appendChild(nw); ft.appendChild(cn); box.appendChild(ft);
+        box.appendChild(cpEl('div', 'hint', 'Yangidan boshlansangiz, shu test uchun eski saqlangan o‘yin yangisi bilan almashtiriladi.'));
+        ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
+        document.body.appendChild(ov);
+      }
+      function __zkCpGate(cls, sub, test, proceed) {
+        var done = false, go = function () { if (done) return; done = true; proceed(); };
+        cpFind(cls, sub, test).then(function (items) { if (!items.length) go(); else cpDialog(items, go); }, function (e) { console.error(e); go(); });
+      }
       function applyStartTest(config) {
         if (window.__zqmBank) window.__zqmBank.reset();
+        __zkCp.gid = '';
         prepareStartTestScene(config);
+        var __rs = null; try { __rs = __zkCpBegin(config); } catch (e) { console.error(e); }
         playStartIntroThenEnterStandardView(config);
+        try { __zkCpAfter(__rs); } catch (e) { console.error(e); }
       }
 
       function createScoreTexture(groupName, score, isActive, gIdx) {
@@ -9815,6 +10289,8 @@ var boardTitle = null;
       function formatBall(value) {
         return String(typeof value === 'number' ? value : 0) + ' ball';
       }
+      // Zich reyting: teng ball = bir xil o'rin, keyingi ball = navbatdagi o'rin (1,1,1,1,2)
+      function __zkPlaceByScore(list, score) { var higher = []; list.forEach(function (o) { if (o.score > score && higher.indexOf(o.score) < 0) higher.push(o.score); }); return higher.length + 1; }
       function getRankingData() {
         return groupScores.map(function (g, idx) {
           return { index: idx, name: g.name, score: g.score };
@@ -9896,8 +10372,9 @@ var boardTitle = null;
         if (typeof toastMessage !== 'undefined' && toastMessage) toastMessage.style.display = 'none';
         if (finalResultsShown || !groupScores.length) return;
         finalResultsShown = true;
+        try { __zkCpFinal(); } catch (e) {}
         var ranking = getRankingData();
-        ranking.forEach(function (r) { var p = 1; ranking.forEach(function (o) { if (o.score > r.score) p++; }); r.place = p; });
+        ranking.forEach(function (r) { r.place = __zkPlaceByScore(ranking, r.score); });
         var p1 = ranking[0] || { name: '—', score: 0 };
         var __wins = ranking.filter(function (r) { return r.place === 1; });
         var __winNames = __wins.map(function (r) { return r.name; }).join(' & ') || '—';
@@ -10071,6 +10548,7 @@ var boardTitle = null;
         }
       }
       function updatePodiumScores() {
+        try { __zkCpMark(false); } catch (e) {}
         podiumGroup.children.forEach(function (g, idx) {
           if (!g.userData.screen) return;
           var scoreObj = groupScores[idx] || { name: (idx + 1) + '-guruh', score: 0 };
@@ -10116,6 +10594,7 @@ var boardTitle = null;
         currentGroupTurn = (currentGroupTurn + 1) % activeGroupCount;
         updatePodiumScores();
         setBoardText('NAVBAT', groupScores[currentGroupTurn].name + ' javob beradi');
+        try { __zkCpMark(false); } catch (e) {}
         // FIX: navbat almashganda kamera doim umumiy ko'rinishga qaytsin (taxta butun ekranni egallab qolmasin)
         try { if (lastOpenedQuestionIndex === -1 && (!__zkAuto || __zkAuto.phase === 'idle')) animateCameraToDefault(); } catch (e) {}
       }
@@ -11474,6 +11953,7 @@ var boardTitle = null;
         openedEnvelopeIndex = -1;
         lastOpenedQuestionIndex = -1;
         pendingAnswer = null;
+        try { __zkCpMark(true); } catch (e) {}
         scheduleWheelRebuild('Qolgan savollar: ' + currentQuestions.length, __alreadyExited);
       }
       var cameraAnim = { active: false, start: { r: 0, phi: 0, theta: 0, tx: 0, ty: 0, tz: 0 }, target: { r: 0, phi: 0, theta: 0, tx: 0, ty: 0, tz: 0 }, t: 0 };
@@ -12486,6 +12966,7 @@ var boardTitle = null;
         var cls = classSelect.value, sub = subjectSelect.value, testName = testSelect.value;
         var resolvedStart = resolveStartQuestions(cls, sub, testName);
         if (resolvedStart) { cls = resolvedStart.cls; sub = resolvedStart.sub; testName = resolvedStart.testName; }
+        try { window.__zkGameInfo = { cls: cls, sub: sub, test: testName }; } catch (e) {}
         var allQuestions = resolvedStart ? resolvedStart.list.slice() : [];
         var groupCount = parseInt(groupCountSelect.value, 10) || 1;
         var playableCount = groupCount > 0 ? Math.floor(allQuestions.length / groupCount) * groupCount : allQuestions.length;
@@ -12501,7 +12982,7 @@ var boardTitle = null;
           setBoardText('TEST BOSHLANMADI', 'Guruhlar sonini kamaytiring yoki savollar sonini ko‘paytiring');
           return;
         }
-        openStartConfirmModal({
+        var __startCfg = {
           cls: cls,
           sub: sub,
           testName: testName,
@@ -12511,7 +12992,9 @@ var boardTitle = null;
           playableCount: playableCount,
           passiveCount: passiveCount,
           questionsPerGroup: questionsPerGroup
-        });
+        };
+        var __openSetup = function () { openStartConfirmModal(__startCfg); };
+        try { __zkCpGate(cls, sub, testName, __openSetup); } catch (e) { console.error(e); __openSetup(); }
       });
 
 
@@ -12615,6 +13098,9 @@ var boardTitle = null;
             __zqCardOk = !!window.__zqShowCorrectCard({
               group: currentGroupTurn,
               points: pts,
+              rxP: lastQuestionPoints,
+              rxF: (function () { try { var __c = window.__zqmCur, __l = (__c && __c.total) ? __c.left : questionTimeLeft, __t = (__c && __c.total) ? __c.total : questionTimerTotal; return __t > 0 ? Math.max(0, Math.min(1, __l / __t)) : 0.5; } catch (e) { return 0.5; } })(),
+              rxT: (window.__zqmCur && questionData.type !== 'multiple') ? 'match' : (questionData.type || 'single'),
               partial: !!(__zqCur && questionData.type === 'multiple' && __zqCur.partial),
               hit: __zqCur ? __zqCur.hit : 0,
               totalCorrect: __zqCur ? __zqCur.total_correct : 0,
@@ -20473,7 +20959,7 @@ var CFG_KEY = 'zkDiktor.v1';
 var DEF = { on: true, engine: 'auto', voice: '', rate: 0.95, volume: 1, readOptions: true, holdTimer: true, dict: '',
   azureKey: '', azureRegion: '', azureVoice: 'uz-UZ-MadinaNeural', pos: null,
   letters: 'auto', english: true, autoGo: true, voiceEn: '', azureVoiceEn: 'en-US-JennyNeural',
-  azureEnAuto: true, react: true, reactAnswer: true, uzAll: false, announce: true, waitNarr: true, cer: true };
+  azureEnAuto: true, react: true, reactAnswer: true, uzAll: false, announce: true, waitNarr: true, cer: true, celebrate: true };
 var cfg = (function () {
   var c = {}, k;
   for (k in DEF) c[k] = DEF[k];
@@ -21150,14 +21636,15 @@ function rxBuild(kind, info) {
   var up = { rate: 1.06, pitch: 1.08 }, down = { rate: 0.94, pitch: 0.93 };
   var leaderChanged = rxLeaderChange(info, kind);
   if (kind === 'correct') {
-    head = rxFill(rxPick('c', RX_POOL.correct), g);
-    rxSplit(head).forEach(function (t, i) { items.push({ text: t, pause: 40, fx: i ? cheer2 : cheer1 }); });
+    try { head = rxFill(rxPraise(info), g); } catch (e) { head = rxFill(rxPick('c', RX_POOL.correct), g); }
+    var pcs = [{ rate: 1.0, pitch: 1.32, loud: true }, { rate: 1.05, pitch: 1.22, loud: true }, { rate: 1.04, pitch: 1.28, loud: true }];
+    rxSplit(head).forEach(function (t, i) { items.push({ text: t, pause: 40, fx: pcs[Math.min(i, 2)] }); });
     if (streak >= 3) extra = 'Ketma-ket ' + ord(String(streak)) + " to'g'ri javob! " + rxTeam(g) + ' yonib turibdi!';
     else if (streak === 2) extra = "Ketma-ket ikkinchi to'g'ri javob, to'xtamang!";
     else if (leaderChanged) extra = 'Endi ' + rxTeam(g) + ' yetakchilik qilmoqda!';
     if (extra) items.push({ text: extra, pause: 220, fx: up });
     if (pts > 0) items.push({ text: (pts >= 300 ? 'Ajoyib! ' : '') + rxTeam(g) + ' uchun ' + cardinal(String(pts)) + " ball qo'shildi.", pause: 200, fx: up });
-    return { items: items, title: head, delay: 750 };
+    return { items: items, title: head, delay: cfg.celebrate !== false ? 650 : 750 };
   }
   if (kind === 'partial') {
     head = rxPick('p', RX_POOL.partial);
@@ -21214,6 +21701,224 @@ function react(kind, info) {
   enqueue(spec.items, spec.delay, true, function () { showBubble(kind, spec.title, spec.delay); });
   return true;
 }
+/* ===== v107: MAQTOV IBORALARI (savol qiyinligi + javob tezligiga qarab) va SALYUT + OLQISH ===== */
+/* d: qiyinlik (1 oson, 2 o'rta, 3 qiyin); s: tezlik (f tez, m o'rta, s sekin = uzoq o'ylab topdi) */
+var RX_PRAISE = [
+  { t: "Zo'o'o'r! To'g'ri javob!", d: '123', s: 'fms' },
+  { t: "Qoooyil! Zo'r javob berdingiz!", d: '23', s: 'fm' },
+  { t: "Qoooyil! Tezkor javob!", d: '123', s: 'f' },
+  { t: "Juda zo'o'o'r! Mana buni natija desa bo'ladi!", d: '3', s: 'fm' },
+  { t: "Ofaraaarin! Bilimingizga tasanno!", d: '23', s: 'fms' },
+  { t: "Baraaaakalla! Aniq javob!", d: '123', s: 'fm' },
+  { t: "Ajooyib! To'g'ri topdingiz!", d: '12', s: 'fms' },
+  { t: "Suuuper javob!", d: '1', s: 'fm' },
+  { t: "Uraaaa! Topdingiz!", d: '12', s: 'fm' },
+  { t: "Haqiqiy zakovaaaat! Aql bilan topdingiz!", d: '3', s: 'ms' },
+  { t: "Yashaaang! Mana endi to'g'ri bo'ldi!", d: '123', s: 'ms' },
+  { t: "Balliiii! O'xshadiii! Mehnatingiz zoye ketmadi!", d: '23', s: 's' },
+  { t: "Daahoooo! Haqiqiy bilimdon ekansiz!", d: '23', s: 'f' },
+  { t: "Balliiii! Irodangizga tasanno!", d: '3', s: 's' },
+  { t: "Barakalla! Juda to'g'ri javob!", d: '12', s: 'fms' },
+  { t: "Voooy, qoyil! Aynan to'g'ri javob!", d: '23', s: 'fm' },
+  { t: "Bravooo! Davom eting!", d: '12', s: 'fm' },
+  { t: "Tabriklaymiz! Mutlaqo to'g'ri!", d: '123', s: 'fms' },
+  { t: "Miyalar yonib ketdi! Ofaraaarin!", d: '23', s: 'fm' },
+  { t: "Chaqqon javob! Baraaaakalla!", d: '123', s: 'f' },
+  { t: "Zakovatingizga qoooyil!", d: '23', s: 'ms' },
+  { t: "Mana bu javob! Zo'o'o'r!", d: '12', s: 'fm' },
+  { t: "Ajoyib mantiq! Yashaaang!", d: '23', s: 'ms' },
+  { t: "Sabr qildingiz va topdingiz! Ofaraaarin!", d: '123', s: 's' },
+  { t: "Bilimdon ekansiz! Qoooyil!", d: '23', s: 'fms' },
+  { t: "Zo'r! Aynan shunday!", d: '1', s: 'fm' },
+  { t: "Chiroyli topdingiz! Ajooyib!", d: '12', s: 'fms' },
+  { t: "Shunday davom eting! Baraaaakalla!", d: '123', s: 'fms' }
+];
+var RX_PHIST = [];
+function rxLevelParts(info) {
+  info = info || {};
+  var P = +info.P || +info.points || 100, qt = String(info.qtype || 'single');
+  var d = P >= 300 ? 3 : (P >= 200 ? 2 : 1);
+  if ((qt === 'multiple' || qt === 'multi' || qt === 'match') && d < 3) d++;
+  var f = (typeof info.f === 'number' && isFinite(info.f)) ? clampN(info.f, 0, 1) : 0.5;
+  return { d: d, s: f >= 0.7 ? 'f' : (f >= 0.35 ? 'm' : 's'), f: f };
+}
+function rxLevel(info) {
+  var p = rxLevelParts(info), lv = p.d;
+  if (p.s === 'f' && lv < 3) lv++;
+  if ((((info || {}).streak) | 0) >= 3 && lv < 3) lv++;
+  return lv;
+}
+function rxPraiseFull(info) {
+  var p = rxLevelParts(info), ds = String(p.d);
+  function fresh(a) { return a.filter(function (x) { return RX_PHIST.indexOf(x.t) < 0; }); }
+  var exact = RX_PRAISE.filter(function (x) { return x.d.indexOf(ds) >= 0 && x.s.indexOf(p.s) >= 0; });
+  var byD = RX_PRAISE.filter(function (x) { return x.d.indexOf(ds) >= 0; });
+  var cand = fresh(exact);
+  if (!cand.length) cand = fresh(byD);
+  if (!cand.length) cand = fresh(RX_PRAISE);
+  if (!cand.length) { RX_PHIST.length = 0; cand = exact.length ? exact : RX_PRAISE; }
+  var pick = cand[Math.floor(Math.random() * cand.length)];
+  RX_PHIST.push(pick.t); if (RX_PHIST.length > 8) RX_PHIST.shift();
+  return pick.t;
+}
+
+/* v108: "ochilish + davomi" (+ ba'zan guruh nomi) - yuzlab xil kombinatsiya, takrorlanmaydi */
+var RX_OPEN = [
+  { t: "Ofaraaarin", d: '123', s: 'fms' }, { t: "Baraaaakalla", d: '123', s: 'fms' }, { t: "Qoooyil", d: '123', s: 'fms' },
+  { t: "Zo'o'o'r", d: '123', s: 'fms' }, { t: "Ajooyib", d: '12', s: 'fms' }, { t: "Suuuper", d: '1', s: 'fm' },
+  { t: "Uraaaa", d: '12', s: 'fm' }, { t: "Yashaaang", d: '123', s: 'fms' }, { t: "Bravooo", d: '12', s: 'fm' },
+  { t: "Balliiii", d: '123', s: 'ms' }, { t: "Daahoooo", d: '23', s: 'f' }, { t: "Voooy, qoyil", d: '23', s: 'fm' },
+  { t: "Tabriklaymiz", d: '123', s: 'fms' }, { t: "Juda zo'o'o'r", d: '23', s: 'fm' }, { t: "Mana bu bilim", d: '12', s: 'fm' }
+];
+var RX_TAIL = [
+  { t: "To'g'ri javob", d: '123', s: 'fms' }, { t: "Aniq javob", d: '123', s: 'fm' }, { t: "Bilimingizga tasanno", d: '23', s: 'fms' },
+  { t: "Tezkor javob", d: '123', s: 'f' }, { t: "Aql bilan topdingiz", d: '23', s: 'ms' }, { t: "Mehnatingiz zoye ketmadi", d: '123', s: 's' },
+  { t: "Irodangizga tasanno", d: '3', s: 's' }, { t: "Haqiqiy bilimdon ekansiz", d: '23', s: 'fm' },
+  { t: "Mana buni natija desa bo'ladi", d: '3', s: 'fm' }, { t: "Davom eting", d: '12', s: 'fm' }, { t: "Chiroyli topdingiz", d: '12', s: 'fms' },
+  { t: "Miyalar yonib ketdi", d: '23', s: 'fm' }, { t: "Zakovatingizga qoyil", d: '23', s: 'ms' }, { t: "Aynan shunday", d: '12', s: 'fm' },
+  { t: "Chaqqon javob", d: '123', s: 'f' }, { t: "Mutlaqo to'g'ri", d: '123', s: 'fms' }, { t: "Sabrli bo'ldingiz va topdingiz", d: '123', s: 's' }
+];
+var RX_OH = [], RX_TH = [];
+function rxNorm(t) { return String(t).toLowerCase().replace(/(.)\1+/g, '$1').replace(/[^a-z' ]/g, ''); }
+function rxOverlap(a, b) { var wa = rxNorm(a).split(/\s+/), wb = rxNorm(b).split(/\s+/); return wa.some(function (x) { return x.length >= 4 && wb.indexOf(x) >= 0; }); }
+function rxPickTag(arr, hist, ds, sp, skip) {
+  function ok(x, needS) { return x.d.indexOf(ds) >= 0 && (!needS || x.s.indexOf(sp) >= 0) && hist.indexOf(x.t) < 0 && !(skip && skip(x)); }
+  var c = arr.filter(function (x) { return ok(x, true); });
+  if (!c.length) c = arr.filter(function (x) { return ok(x, false); });
+  if (!c.length) { hist.length = 0; c = arr.filter(function (x) { return !(skip && skip(x)); }); }
+  if (!c.length) c = arr;
+  var x = c[Math.floor(Math.random() * c.length)];
+  hist.push(x.t); if (hist.length > 5) hist.shift();
+  return x;
+}
+function rxPraise(info) {
+  if (Math.random() < 0.3) return rxPraiseFull(info);
+  var p = rxLevelParts(info), ds = String(p.d);
+  var op = rxPickTag(RX_OPEN, RX_OH, ds, p.s);
+  var tl = rxPickTag(RX_TAIL, RX_TH, ds, p.s, function (x) { return rxOverlap(op.t, x.t); });
+  return op.t + (Math.random() < 0.35 ? ', {g}' : '') + '! ' + tl.t + '!';
+}
+
+/* --- salyut (canvas, fonda) + olqish va fanfar (WebAudio) --- */
+var RXFX = { ctx: null, cv: null, g: null, raf: 0, parts: [], pending: 0, noise: null, last: 0, W: 0, H: 0, low: false };
+var RX_COLS = ['#ffd54a', '#ff6b8a', '#6eef9e', '#6ad7ff', '#c78bff', '#ffffff', '#ffa94d'];
+function rxCtx() {
+  try {
+    if (!RXFX.ctx) { var AC = root.AudioContext || root.webkitAudioContext; if (!AC) return null; RXFX.ctx = new AC(); }
+    if (RXFX.ctx.state === 'suspended') RXFX.ctx.resume();
+    return RXFX.ctx;
+  } catch (e) { return null; }
+}
+function rxNoise(ctx) {
+  if (!RXFX.noise || RXFX.noise.sampleRate !== ctx.sampleRate) {
+    var n = ctx.sampleRate, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0), i;
+    for (i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    RXFX.noise = b;
+  }
+  return RXFX.noise;
+}
+function rxPlan(lv) {
+  var n = lv >= 3 ? 8 : (lv === 2 ? 5 : 3), step = lv >= 3 ? 0.38 : 0.5, plan = [], i;
+  for (i = 0; i < n; i++) plan.push({ at: 0.04 + i * step + Math.random() * 0.14, x: 0.12 + Math.random() * 0.76, y: 0.14 + Math.random() * 0.34 });
+  return plan;
+}
+function rxSfx(lv, plan) {
+  var ctx = rxCtx(); if (!ctx) return;
+  var vol = 0.55 + 0.45 * clampN(+cfg.volume || 0, 0, 1), t0 = ctx.currentTime + 0.02, i;
+  var master = ctx.createGain(); master.gain.value = vol; master.connect(ctx.destination);
+  /* 1) quvnoq "ta-da" fanfari: ovoz boshlanguncha (~0.7 s) tugaydi */
+  var notes = lv >= 3 ? [523.25, 659.25, 783.99, 1046.5, 1318.5] : (lv === 2 ? [523.25, 659.25, 783.99, 1046.5] : [659.25, 783.99, 1046.5]);
+  notes.forEach(function (f, k) {
+    var t = t0 + k * 0.085, last = k === notes.length - 1;
+    [['triangle', 1, 0.11], ['sine', 2, 0.045]].forEach(function (w) {
+      var o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = w[0]; o.frequency.value = f * w[1];
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(w[2], t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + (last ? 0.7 : 0.2));
+      o.connect(g); g.connect(master); o.start(t); o.stop(t + (last ? 0.75 : 0.25));
+    });
+  });
+  /* 2) olqish: avval baland, diktor boshlanganda pasayadi (ovoz tushunarli bo'lishi uchun), keyin so'nadi */
+  var dur = 3.4 + lv * 0.9, ag = ctx.createGain(), n = Math.round(dur * 16 + lv * 10);
+  ag.gain.setValueAtTime(0.0001, t0); ag.gain.linearRampToValueAtTime(1, t0 + 0.25); ag.gain.setValueAtTime(1, t0 + 0.65);
+  ag.gain.linearRampToValueAtTime(0.28, t0 + 1.05); ag.gain.setValueAtTime(0.28, t0 + dur - 1.4); ag.gain.linearRampToValueAtTime(0.0001, t0 + dur);
+  ag.connect(master);
+  for (i = 0; i < n; i++) {
+    var t = t0 + 0.1 + (i / n) * (dur - 0.2) + Math.random() * 0.05, s = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), gn = ctx.createGain();
+    var pk = 0.05 * (0.9 + lv * 0.3) * (0.5 + Math.random() * 0.6) * Math.sin(Math.PI * (0.1 + 0.85 * i / n));
+    s.buffer = rxNoise(ctx); bp.type = 'bandpass'; bp.frequency.value = 1100 + Math.random() * 2600; bp.Q.value = 0.7;
+    gn.gain.setValueAtTime(0.0001, t); gn.gain.linearRampToValueAtTime(Math.max(0.002, pk), t + 0.012); gn.gain.exponentialRampToValueAtTime(0.0001, t + 0.1);
+    s.connect(bp); bp.connect(gn); gn.connect(ag); s.start(t, Math.random() * 0.8, 0.11);
+  }
+  /* 3) salyut portlashlari (ovoz boshlangach pastroq) */
+  plan.forEach(function (b) {
+    var t = t0 + b.at, duck = b.at > 0.6 ? 0.45 : 1, o = ctx.createOscillator(), og = ctx.createGain(), k;
+    o.type = 'sine'; o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.28);
+    og.gain.setValueAtTime(0.0001, t); og.gain.exponentialRampToValueAtTime(0.16 * duck, t + 0.012); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.34);
+    o.connect(og); og.connect(master); o.start(t); o.stop(t + 0.36);
+    for (k = 0; k < 5; k++) {
+      var ct = t + 0.05 + k * 0.07 + Math.random() * 0.04, cs = ctx.createBufferSource(), hp = ctx.createBiquadFilter(), cg = ctx.createGain();
+      cs.buffer = rxNoise(ctx); hp.type = 'highpass'; hp.frequency.value = 3200;
+      cg.gain.setValueAtTime(0.0001, ct); cg.gain.linearRampToValueAtTime(0.035 * duck, ct + 0.004); cg.gain.exponentialRampToValueAtTime(0.0001, ct + 0.06);
+      cs.connect(hp); hp.connect(cg); cg.connect(master); cs.start(ct, Math.random() * 0.8, 0.07);
+    }
+  });
+  setTimeout(function () { try { master.disconnect(); } catch (e) {} }, (dur + 2) * 1000);
+}
+function rxBurst(b, lv) {
+  var cx = b.x * RXFX.W, cy = b.y * RXFX.H, low = RXFX.low, n = (low ? 26 : 44) + lv * (low ? 8 : 14), i, a, sp;
+  var c1 = RX_COLS[Math.floor(Math.random() * RX_COLS.length)], c2 = RX_COLS[Math.floor(Math.random() * RX_COLS.length)];
+  for (i = 0; i < n; i++) {
+    a = (i / n) * 6.2832 + Math.random() * 0.2; sp = (110 + Math.random() * 230) * (0.8 + lv * 0.12);
+    RXFX.parts.push({ x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 1.6 + Math.random() * 1.8, c: (i % 3 === 0) ? c2 : c1, life: 1.0 + Math.random() * 0.7 });
+  }
+}
+function rxLoop(ts) {
+  var g = RXFX.g, W = RXFX.W, H = RXFX.H, P = RXFX.parts, i, p, dt = Math.min(0.05, ((ts || 0) - RXFX.last) / 1000 || 0.016);
+  RXFX.last = ts || 0;
+  if (!g) { RXFX.raf = 0; return; }
+  g.globalCompositeOperation = 'destination-out'; g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(0, 0, W, H);
+  g.globalCompositeOperation = 'lighter';
+  for (i = P.length - 1; i >= 0; i--) {
+    p = P[i]; p.life -= dt;
+    if (p.life <= 0) { P.splice(i, 1); continue; }
+    p.vx *= (1 - 1.1 * dt); p.vy = p.vy * (1 - 1.1 * dt) + 260 * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+    g.globalAlpha = Math.min(1, p.life / 0.8); g.fillStyle = p.c; g.beginPath(); g.arc(p.x, p.y, p.r, 0, 6.2832); g.fill();
+  }
+  g.globalAlpha = 1;
+  if (P.length || RXFX.pending > 0) RXFX.raf = requestAnimationFrame(rxLoop);
+  else { RXFX.raf = 0; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, RXFX.cv.width, RXFX.cv.height); RXFX.cv.style.display = 'none'; }
+}
+function rxFireworks(plan, lv) {
+  if (typeof document === 'undefined' || !document.body || document.hidden) return;
+  var cv = RXFX.cv;
+  if (!cv) {
+    cv = RXFX.cv = document.createElement('canvas'); cv.id = 'zkRxFx'; cv.setAttribute('aria-hidden', 'true');
+    cv.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:120;';
+    document.body.appendChild(cv);
+  }
+  var dpr = Math.min(root.devicePixelRatio || 1, 2);
+  RXFX.W = root.innerWidth || 1280; RXFX.H = root.innerHeight || 720;
+  RXFX.low = !!((root.navigator && root.navigator.hardwareConcurrency && root.navigator.hardwareConcurrency <= 4) || (root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches));
+  if (!RXFX.raf) { cv.width = Math.round(RXFX.W * dpr); cv.height = Math.round(RXFX.H * dpr); RXFX.g = cv.getContext('2d'); RXFX.g.setTransform(dpr, 0, 0, dpr, 0, 0); }
+  cv.style.display = '';
+  plan.forEach(function (b) {
+    RXFX.pending++;
+    setTimeout(function () { RXFX.pending--; try { rxBurst(b, lv); } catch (e) {} if (!RXFX.raf) RXFX.raf = requestAnimationFrame(rxLoop); }, Math.round(b.at * 1000));
+  });
+  if (!RXFX.raf) RXFX.raf = requestAnimationFrame(rxLoop);
+}
+/* To'g'ri javobda: fonda salyut + olqish/fanfar (diktor ovozi bilan bir vaqtda, ovoz tushunarli bo'lishi uchun olqish pasayadi) */
+function celebrate(info) {
+  if (cfg.celebrate === false) return false;
+  var lv = rxLevel(info), plan = rxPlan(lv);
+  try { rxSfx(lv, plan); } catch (e) { try { console.warn('[Diktor] olqish:', e); } catch (x) {} }
+  try { rxFireworks(plan, lv); } catch (e) { try { console.warn('[Diktor] salyut:', e); } catch (x) {} }
+  return true;
+}
+root.__zkCelebrate = celebrate;
+root.__zkRxPraise = rxPraise;
+
 /* Ekran ustida kichik "reaksiya" yozuvi (diktor gapirayotganda ko'rinadi) */
 var bubT = null;
 function bubbleEl() {
@@ -21281,6 +21986,7 @@ function buildUI() {
       '<label class="zkD-check"><input type="checkbox" id="zkDGo"><span>Javoblardan so\'ng \u00ABVaqt ketdi\u00BB deyilsin va taymer boshlansin</span></label>' +
       '<label class="zkD-check"><input type="checkbox" id="zkDReact"><span>Natijaga ovozli reaksiya («Ofarin!» / «Eh afsus!»)</span></label>' +
       '<label class="zkD-check"><input type="checkbox" id="zkDReactAns"><span>Xato bo\u2018lsa, to\u2018g\u2018ri javobni ham aytish</span></label>' +
+      '<label class="zkD-check"><input type="checkbox" id="zkDCeleb"><span>To\u2018g\u2018ri javobda salyut va olqish (fonda)</span></label>' +
       '<label class="zkD-row"><span>Tezlik <b id="zkDRateV"></b></span><input type="range" id="zkDRate" min="0.7" max="1.2" step="0.05"></label>' +
       '<label class="zkD-row"><span>Balandlik <b id="zkDVolV"></b></span><input type="range" id="zkDVol" min="0" max="1" step="0.05"></label>' +
       '<label class="zkD-check"><input type="checkbox" id="zkDOpts"><span>Variantlarni ham o\'qish</span></label>' +
@@ -21320,7 +22026,8 @@ function buildUI() {
   $('zkDGo').onchange = function () { cfg.autoGo = this.checked; saveCfg(); };
   $('zkDReact').onchange = function () { cfg.react = this.checked; saveCfg(); if (!cfg.react) hideBubble(0); };
   $('zkDReactAns').onchange = function () { cfg.reactAnswer = this.checked; saveCfg(); };
-  $('zkDTestOk').onclick = function () { react('correct', { group: 0, points: 200, streak: 3, scores: [200, 100], force: true }); };
+  $('zkDCeleb').onchange = function () { cfg.celebrate = this.checked; saveCfg(); };
+  $('zkDTestOk').onclick = function () { var __ti = { group: 0, points: 200, P: 300, f: 0.85, qtype: 'single', streak: 3, scores: [200, 100], force: true }; react('correct', __ti); celebrate(__ti); };
   $('zkDTestBad').onclick = function () { react('wrong', { group: 1, prevStreak: 2, correct: 'B) Toshkent', force: true }); };
   $('zkDAzVoiceEn').onchange = function () { if (this.value === 'auto') cfg.azureEnAuto = true; else { cfg.azureEnAuto = false; cfg.azureVoiceEn = this.value; } azCache = {}; saveCfg(); refreshUI(); };
   $('zkDOn').onchange = function () { cfg.on = this.checked; saveCfg(); if (!cfg.on) stop(); refreshUI(); };
@@ -21408,7 +22115,7 @@ function refreshUI() {
   if (document.activeElement !== $('zkDRegion')) $('zkDRegion').value = cfg.azureRegion;
   $('zkDAzVoice').value = cfg.azureVoice;
   $('zkDAzVoiceEn').value = cfg.azureEnAuto ? 'auto' : cfg.azureVoiceEn;
-  $('zkDReact').checked = !!cfg.react; $('zkDReactAns').checked = !!cfg.reactAnswer;
+  $('zkDReact').checked = !!cfg.react; $('zkDReactAns').checked = !!cfg.reactAnswer; $('zkDCeleb').checked = cfg.celebrate !== false;
   $('zkDUzAll').checked = !!cfg.uzAll; $('zkDAnn').checked = !!cfg.announce; $('zkDCer').checked = cfg.cer !== false; $('zkDEn').disabled = !!cfg.uzAll; $('zkDLetters').value = cfg.letters; $('zkDEn').checked = !!cfg.english; $('zkDGo').checked = !!cfg.autoGo;
   $('zkDVoiceEnRow').style.display = (cfg.english && !cfg.uzAll && (cfg.engine === 'auto' || cfg.engine === 'native')) ? '' : 'none';
   $('zkDVoiceRow').style.display = (cfg.engine === 'auto' || cfg.engine === 'native') ? '' : 'none';
@@ -24427,7 +25134,8 @@ setInterval(poll,250);setInterval(inject,800);
       left--; var el = card.querySelector('#zqLeft'); if (el) el.textContent = Math.max(left, 0);
       if (left <= 0) hide();
     }, 1000);
-    try { if (window.__zkAnnouncer && window.__zkAnnouncer.react) window.__zkAnnouncer.react(d.timeout ? 'timeout' : (ok ? (partialOk ? 'partial' : 'correct') : 'wrong'), { group: g, points: pts, streak: streak[g] || 0, prevStreak: __pv, scores: d.scores || [], correct: d.correct || '', hit: d.hit || 0, totalCorrect: d.totalCorrect || 0 }); } catch (__zkRE) {}
+    try { if (ok && !d.timeout && !partialOk && window.__zkCelebrate) window.__zkCelebrate({ group: g, points: pts, P: d.rxP, f: d.rxF, qtype: d.rxT, streak: streak[g] || 0 }); } catch (__zkCE) {}
+    try { if (window.__zkAnnouncer && window.__zkAnnouncer.react) window.__zkAnnouncer.react(d.timeout ? 'timeout' : (ok ? (partialOk ? 'partial' : 'correct') : 'wrong'), { group: g, points: pts, P: d.rxP, f: d.rxF, qtype: d.rxT, streak: streak[g] || 0, prevStreak: __pv, scores: d.scores || [], correct: d.correct || '', hit: d.hit || 0, totalCorrect: d.totalCorrect || 0 }); } catch (__zkRE) {}
     return true;
   }
   window.__zqShowCorrectCard = function(d){ return show(d, true); };
@@ -25569,6 +26277,115 @@ html.zk-gate-caps #zkAuth.promo .zkaPromo{ display:block; }
     items.forEach(function(it){ var o = el('option', '', it.name); o.value = String(it.id); sel.appendChild(o); });
   }
 
+  /* ---------- v102: IMZO — qog'ozdagi imzo rasmi → shaffof PNG → diplomga avtomatik (supabase_phase8_signature.sql kerak) ---------- */
+  var SIG_TABLE = 'profile_signatures';
+  function sigPrepare(img){
+    var sc = Math.min(1, 1000 / Math.max(img.width, img.height)), w = Math.max(1, Math.round(img.width * sc)), h = Math.max(1, Math.round(img.height * sc));
+    var c = document.createElement('canvas'); c.width = w; c.height = h; var x = c.getContext('2d', { willReadFrequently: true });
+    x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.drawImage(img, 0, 0, w, h);
+    var d = x.getImageData(0, 0, w, h).data;
+    // fon (qog'oz) yorug'ligini baholash: kichraytirib, "maksimum" filtr bilan qalamni yo'qotamiz, so'ng kattalashtiramiz — soyalar va notekis yorug'lik hisobga olinadi
+    var bw = Math.max(2, Math.round(w / 24)), bh = Math.max(2, Math.round(h / 24));
+    var b = document.createElement('canvas'); b.width = bw; b.height = bh; var bx = b.getContext('2d', { willReadFrequently: true }); bx.imageSmoothingQuality = 'high'; bx.drawImage(c, 0, 0, bw, bh);
+    var bd = bx.getImageData(0, 0, bw, bh).data, lum = new Float32Array(bw * bh), mxl = new Float32Array(bw * bh), i, j, k;
+    for (i = 0; i < bw * bh; i++) lum[i] = 0.299 * bd[i * 4] + 0.587 * bd[i * 4 + 1] + 0.114 * bd[i * 4 + 2];
+    for (j = 0; j < bh; j++) for (i = 0; i < bw; i++) { var m = 0; for (var dj = -1; dj <= 1; dj++) for (var di = -1; di <= 1; di++) { var ii = i + di, jj = j + dj; if (ii >= 0 && jj >= 0 && ii < bw && jj < bh) { var v = lum[jj * bw + ii]; if (v > m) m = v; } } mxl[j * bw + i] = m; }
+    var b2 = document.createElement('canvas'); b2.width = bw; b2.height = bh; var b2x = b2.getContext('2d'), id2 = b2x.createImageData(bw, bh);
+    for (i = 0; i < bw * bh; i++) { id2.data[i * 4] = id2.data[i * 4 + 1] = id2.data[i * 4 + 2] = Math.round(mxl[i]); id2.data[i * 4 + 3] = 255; }
+    b2x.putImageData(id2, 0, 0);
+    var up = document.createElement('canvas'); up.width = w; up.height = h; var ux = up.getContext('2d', { willReadFrequently: true }); ux.imageSmoothingEnabled = true; ux.imageSmoothingQuality = 'high'; ux.drawImage(b2, 0, 0, w, h);
+    var ud = ux.getImageData(0, 0, w, h).data, n = w * h, ratio = new Float32Array(n);
+    for (k = 0; k < n; k++) { var l = 0.299 * d[k * 4] + 0.587 * d[k * 4 + 1] + 0.114 * d[k * 4 + 2]; ratio[k] = l / Math.max(ud[k * 4], 60); }
+    return { w: w, h: h, ratio: ratio };
+  }
+  function sigRender(P, sens){
+    var w = P.w, h = P.h, thr = 0.55 + sens * 0.4, soft = 0.2;
+    var cc = document.createElement('canvas'); cc.width = w; cc.height = h; var cx = cc.getContext('2d'), id = cx.createImageData(w, h), d = id.data;
+    var mx = Math.round(w * 0.03), my = Math.round(h * 0.03), colCnt = new Uint16Array(w), rowCnt = new Uint16Array(h), x, y;
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+      var i = y * w + x, a = 0;
+      if (x >= mx && x < w - mx && y >= my && y < h - my) { a = (thr - P.ratio[i]) / soft; a = a < 0 ? 0 : (a > 1 ? 1 : a); }
+      var k = i * 4; d[k] = 16; d[k + 1] = 24; d[k + 2] = 64; d[k + 3] = Math.round(a * 255);
+      if (a > 0.4) { colCnt[x]++; rowCnt[y]++; }
+    }
+    var x0 = 0, x1 = w - 1, y0 = 0, y1 = h - 1;
+    while (x0 < w && colCnt[x0] < 2) x0++; while (x1 > x0 && colCnt[x1] < 2) x1--; while (y0 < h && rowCnt[y0] < 2) y0++; while (y1 > y0 && rowCnt[y1] < 2) y1--;
+    if (x0 >= x1 || y0 >= y1) return null;
+    var pad = Math.round(Math.max(x1 - x0, y1 - y0) * 0.04); x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad); x1 = Math.min(w - 1, x1 + pad); y1 = Math.min(h - 1, y1 + pad);
+    cx.putImageData(id, 0, 0);
+    var cw = x1 - x0 + 1, ch = y1 - y0 + 1, s = Math.min(1, 640 / cw, 260 / ch), ow = Math.max(1, Math.round(cw * s)), oh = Math.max(1, Math.round(ch * s));
+    var o = document.createElement('canvas'); o.width = ow; o.height = oh; var ox = o.getContext('2d'); ox.imageSmoothingQuality = 'high'; ox.drawImage(cc, x0, y0, cw, ch, 0, 0, ow, oh);
+    return o.toDataURL('image/png');
+  }
+  function sigLoadFile(file, cb){
+    var fr = new FileReader();
+    fr.onerror = function(){ cb(null); };
+    fr.onload = function(){ var im = new Image(); im.onerror = function(){ cb(null); }; im.onload = function(){ try { cb(sigPrepare(im)); } catch (e) { console.warn('imzo', e); cb(null); } }; im.src = fr.result; };
+    fr.readAsDataURL(file);
+  }
+  function sigErrText(e){
+    var t = String((e && (e.message || e.details)) || e || '');
+    if (/schema cache|does not exist|PGRST205|42P01/i.test(t)) return 'serverda imzo jadvali topilmadi. Administrator Supabase > SQL Editor da supabase_phase8_signature.sql ni ishga tushirsin (Run).';
+    return niceErr(e);
+  }
+  async function sigLoad(uid){
+    try { var r = await sb.from(SIG_TABLE).select('png').eq('user_id', uid).maybeSingle(); if (r.error) return { png: null, err: r.error }; return { png: r.data ? r.data.png : null }; }
+    catch (e) { return { png: null, err: e }; }
+  }
+  async function sigSave(w){
+    if (!w.dirty) return { ok: true };
+    try {
+      var r = w.png ? await sb.from(SIG_TABLE).upsert({ user_id: myId, png: w.png, updated_at: new Date().toISOString() }, { onConflict: 'user_id' }) : await sb.from(SIG_TABLE).delete().eq('user_id', myId);
+      if (r.error) return { ok: false, msg: sigErrText(r.error) };
+    } catch (e) { return { ok: false, msg: sigErrText(e) }; }
+    if (window.__zkProfile) window.__zkProfile.signature = w.png || '';
+    w.dirty = false; return { ok: true };
+  }
+  function sigWidget(card, existing){
+    var W = { png: existing || null, dirty: false, prep: null, sens: 0.5 };
+    var box = el('div'); box.style.cssText = 'margin-top:14px;padding:10px 12px;border:1px solid rgba(255,214,102,.4);border-radius:10px;background:rgba(255,255,255,.04);text-align:left';
+    var tt = el('div', '', '✍ Imzo (ixtiyoriy, lekin tavsiya etiladi)'); tt.style.cssText = 'font:800 14px Arial,sans-serif;color:#ffe08a;margin-bottom:4px'; box.appendChild(tt);
+    box.appendChild(el('div', 'zkaHint', 'Oq qog‘ozga imzo chizib, yorug‘ joyda rasmga oling (imzo kadr o‘rtasida bo‘lsin) va shu yerga yuklang. Fon avtomatik olib tashlanadi, imzo diplomdagi “Fan o‘qituvchisi” qatoriga o‘zi qo‘yiladi. Yuklamasangiz, diplomda imzo uchun bo‘sh chiziq qoladi.'));
+    var pv = el('div'); pv.style.cssText = 'margin-top:8px;min-height:96px;border-radius:8px;background:#fffaf0;display:flex;align-items:center;justify-content:center;border:1px dashed #c8921f;padding:6px';
+    var im = el('img'); im.alt = 'Imzo'; im.style.cssText = 'max-width:100%;max-height:110px;display:none'; var ph = el('span', '', 'Imzo hali yuklanmagan'); ph.style.cssText = 'color:#8a6a22;font:13px Arial,sans-serif';
+    pv.appendChild(im); pv.appendChild(ph); box.appendChild(pv);
+    var file = el('input'); file.type = 'file'; file.accept = 'image/*'; file.style.display = 'none'; box.appendChild(file);
+    var pick = el('button', 'zkaBtn ghost', '📷 Imzo rasmini tanlash'); pick.type = 'button'; pick.onclick = function(){ file.click(); }; box.appendChild(pick);
+    var row = el('div'); row.style.cssText = 'display:none;margin-top:10px;font:12px Arial,sans-serif;color:#d9efff'; row.appendChild(el('div', '', 'Sezgirlik (imzo juda och yoki juda qalin chiqsa, suring):'));
+    var rng = el('input'); rng.type = 'range'; rng.min = '0'; rng.max = '100'; rng.value = '50'; rng.style.cssText = 'width:100%;margin-top:4px'; row.appendChild(rng); box.appendChild(row);
+    var note = el('div', 'zkaHint', ''); note.style.display = 'none'; box.appendChild(note);
+    var rm = el('button', 'zkaLink', 'Imzoni olib tashlash'); rm.type = 'button'; box.appendChild(rm);
+    function say2(t){ note.textContent = t || ''; note.style.display = t ? '' : 'none'; }
+    function show(){ if (W.png) { im.src = W.png; im.style.display = 'block'; ph.style.display = 'none'; rm.style.display = ''; } else { im.style.display = 'none'; ph.style.display = ''; rm.style.display = 'none'; } }
+    function redo(){ var out = sigRender(W.prep, W.sens); if (!out) { say2('Imzo aniqlanmadi. Sezgirlikni oshiring yoki yorug‘roq joyda, oq qog‘ozda qayta suratga oling.'); return; } say2(''); W.png = out; W.dirty = true; show(); }
+    file.onchange = function(){
+      var f = file.files && file.files[0]; file.value = ''; if (!f) return;
+      if (!/^image\//i.test(f.type)) { say2('Faqat rasm fayli (JPG, PNG) tanlang.'); return; }
+      say2('Rasm qayta ishlanmoqda...');
+      sigLoadFile(f, function(P){ if (!P) { say2('Rasmni o‘qib bo‘lmadi. Boshqa rasm tanlang.'); return; } W.prep = P; row.style.display = ''; redo(); });
+    };
+    rng.oninput = function(){ W.sens = (parseInt(rng.value, 10) || 0) / 100; if (W.prep) redo(); };
+    rm.onclick = function(){ W.png = null; W.dirty = true; W.prep = null; row.style.display = 'none'; say2(''); show(); };
+    card.appendChild(box); show();
+    return W;
+  }
+  /* Kabinetdan keyin ham imzoni yuklash / yangilash (ro'yxatdan oldin o'tgan foydalanuvchilar uchun ham) */
+  async function viewSignature(){
+    if (!profile || !myId) return;
+    openGate(); var card = brand();
+    card.appendChild(el('div', 'zkaHead', 'Imzo'));
+    var cur = await sigLoad(myId), w = sigWidget(card, cur.png);
+    var btn = el('button', 'zkaBtn', 'Saqlash'); btn.type = 'button'; card.appendChild(btn); var m = msgBox(card);
+    var cl = el('button', 'zkaLink', 'Yopish'); cl.type = 'button'; cl.onclick = function(){ closeGate(); drawChip(); }; card.appendChild(cl);
+    if (cur.err) say(m, sigErrText(cur.err), 'err');
+    btn.onclick = async function(){
+      if (!w.dirty) { closeGate(); drawChip(); return; }
+      busy(btn, true, 'Saqlanmoqda...'); var r = await sigSave(w); busy(btn, false);
+      if (!r.ok) { say(m, r.msg, 'err'); return; }
+      closeGate(); drawChip();
+    };
+  }
+
   /* Ro'yxatdan o'tgandan (yoki Google bilan kirgandan) keyin: viloyat, tuman, maktab — MAJBURIY */
   async function viewComplete(){
     openGate(); var card = brand();
@@ -25588,6 +26405,7 @@ html.zk-gate-caps #zkAuth.promo .zkaPromo{ display:block; }
     var school = field(card, 'zkaCSchool', 'Maktab (muassasa)', 'text', 'Masalan: 12-maktab'); school.value = (profile && profile.school) || ''; school.setAttribute('list', 'zkaSchools'); school.autocomplete = 'off';
     var dl = el('datalist'); dl.id = 'zkaSchools'; card.appendChild(dl);
     card.appendChild(el('div', 'zkaHint', 'Maktab raqamini yozing (masalan, “12-maktab”) — diplomda “12-sonli maktab” bo‘lib chiqadi. Taklif chiqsa, o‘shani tanlang.'));
+    var sigW = sigWidget(card, null);
     var btn = el('button', 'zkaBtn', 'Saqlash va davom etish'); btn.type = 'button'; card.appendChild(btn); var m = msgBox(card);
     var out = el('button', 'zkaLink', 'Chiqish'); out.type = 'button'; out.onclick = logout; card.appendChild(out);
 
@@ -25626,15 +26444,38 @@ html.zk-gate-caps #zkAuth.promo .zkaPromo{ display:block; }
       var u = await sb.from('profiles').update({ full_name: nm, subject: subj.value.trim() || null, region_id: rid, district_id: isOther ? null : did, district_other: isOther ? ot : null, school: sc }).eq('id', myId).select('*').single();
       busy(btn, false);
       if (u.error) { say(m, niceErr(u.error), 'err'); return; }
-      profile = u.data; route();
+      profile = u.data;
+      if (sigW.dirty && sigW.png) {
+        busy(btn, true, 'Imzo saqlanmoqda...'); var sr = await sigSave(sigW); busy(btn, false);
+        if (!sr.ok) { say(m, 'Ma’lumotlar saqlandi, lekin imzo saqlanmadi: ' + sr.msg + ' Keyinroq yuqoridagi “✍ Imzo” tugmasi orqali yuklashingiz mumkin.', 'err'); await new Promise(function(r){ setTimeout(r, 3500); }); }
+      }
+      route();
     };
     setTimeout(function(){ rs.focus(); }, 30);
   }
 
+  /* ---------- v104: o'yin nazorat nuqtalari (bulut) — supabase_phase9_checkpoints.sql kerak ---------- */
+  var CP_TABLE = 'game_checkpoints', cpTok = '';
+  function cpOk(){ return !!(sb && myId); }
+  window.__zkCpCloud = {
+    ok: cpOk,
+    put: async function(ckey, state){ if (!cpOk()) return false; try { var r = await sb.from(CP_TABLE).upsert({ user_id: myId, ckey: ckey, state: state, updated_at: new Date().toISOString() }, { onConflict: 'user_id,ckey' }); return !r.error; } catch (e) { return false; } },
+    get: async function(ckey){ if (!cpOk()) return null; try { var r = await sb.from(CP_TABLE).select('state').eq('user_id', myId).eq('ckey', ckey).maybeSingle(); return (r.error || !r.data) ? null : r.data.state; } catch (e) { return null; } },
+    list: async function(){ if (!cpOk()) return []; try { var r = await sb.from(CP_TABLE).select('ckey,state,updated_at').eq('user_id', myId).not('ckey', 'like', '%#base').order('updated_at', { ascending: false }).limit(30); return r.error ? [] : (r.data || []); } catch (e) { return []; } },
+    del: async function(ckey){ if (!cpOk()) return false; try { var r = await sb.from(CP_TABLE).delete().eq('user_id', myId).in('ckey', [ckey, ckey + '#base']); return !r.error; } catch (e) { return false; } },
+    beacon: function(ckey, state){
+      if (!cpOk() || !cpTok) return;
+      try {
+        var body = JSON.stringify([{ user_id: myId, ckey: ckey, state: state, updated_at: new Date().toISOString() }]); if (body.length > 60000) return;
+        fetch(CFG.url + '/rest/v1/' + CP_TABLE + '?on_conflict=user_id,ckey', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', apikey: CFG.anonKey, Authorization: 'Bearer ' + cpTok, Prefer: 'resolution=merge-duplicates,return=minimal' }, body: body });
+      } catch (e) {}
+    }
+  };
+
   /* ---------- Sessiya ---------- */
   async function afterLogin(user){
     if (!user) { viewAuth('login'); return; }
-    myId = user.id;
+    myId = user.id; window.__zkUid = myId;
     var r = await sb.from('profiles').select('*').eq('id', user.id).maybeSingle();
     if (r.error) { viewError('Profilni o‘qib bo‘lmadi: ' + niceErr(r.error) + ' (SQL fayli ishga tushirilganmi?)'); return; }
     if (!r.data) { viewError('Profil topilmadi. Supabase’da SQL faylini ishga tushirganingizni tekshiring.'); return; }
@@ -25647,6 +26488,7 @@ html.zk-gate-caps #zkAuth.promo .zkaPromo{ display:block; }
       var pr = profile;
       if (!pr || !pr.profile_done) { window.__zkProfile = null; return; }
       var P = window.__zkProfile = { full_name: pr.full_name || '', subject: pr.subject || '', school: pr.school || '', region: '', district: pr.district_other || '' };
+      if (sb && pr.id) sigLoad(pr.id).then(function(s){ if (window.__zkProfile === P && s.png) P.signature = s.png; });
       loadGeo().then(function(g){ if (window.__zkProfile !== P) return; P.region = g.rName[pr.region_id] || ''; if (pr.district_id) P.district = g.dName[pr.district_id] || P.district; }).catch(function(){});
     } catch (e) {}
   }
@@ -25668,7 +26510,7 @@ html.zk-gate-caps #zkAuth.promo .zkaPromo{ display:block; }
     var hadCloud = !!(window.__zkCloud && window.__zkCloud.active());
     if (hadCloud) { var ok = await window.__zkCloud.onLogout(); if (!ok) return; }
     try { await sb.auth.signOut(); } catch (e) {}
-    profile = null; myId = null; window.__zkProfile = null; window.__zkDipOver = null; trStop(); closeAdmin(); drawChip();
+    profile = null; myId = null; window.__zkUid = null; window.__zkProfile = null; window.__zkDipOver = null; trStop(); closeAdmin(); drawChip();
     if (hadCloud) { location.reload(); return; }   // xotiradagi kutubxona ham tozalansin
     viewAuth('login');
   }
@@ -25681,6 +26523,7 @@ html.zk-gate-caps #zkAuth.promo .zkaPromo{ display:block; }
     c.appendChild(el('span', 'zkRole' + (isA ? ' admin' : ''), isA ? 'ADMIN' : 'O‘QITUVCHI'));
     var cs = el('span', 'zkCloudStat'); cs.id = 'zkCloudStat'; cs.style.display = 'none'; c.appendChild(cs);
     if (isA) { var u = el('button', '', '👥 Foydalanuvchilar'); u.type = 'button'; u.onclick = openAdmin; c.appendChild(u); }
+    var sg = el('button', '', '✍ Imzo'); sg.type = 'button'; sg.title = 'Diplom uchun imzoni yuklash'; sg.onclick = viewSignature; c.appendChild(sg);
     var o = el('button', '', 'Chiqish'); o.type = 'button'; o.onclick = logout; c.appendChild(o);
     c.classList.add('open');
     if (window.__zkCloud) window.__zkCloud.paint();
@@ -25882,6 +26725,7 @@ html.zk-gate-caps #zkAuth.promo .zkaPromo{ display:block; }
     try {
       sb = window.supabase.createClient(CFG.url, CFG.anonKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
       sb.auth.onAuthStateChange(function(ev, ses){
+        cpTok = (ses && ses.access_token) || '';
         if (ev === 'PASSWORD_RECOVERY') viewNewPass();
         else if (ev === 'SIGNED_OUT' && profile) {
           // FIX v99: boshqa oyna/tabda chiqilgan bo'lsa, bu oynadagi eski kutubxona qayta saqlanib ketmasin - sahifani yangilaymiz
@@ -25896,6 +26740,7 @@ html.zk-gate-caps #zkAuth.promo .zkaPromo{ display:block; }
         }
       });
       var s = await sb.auth.getSession();
+      try { cpTok = (s && s.data && s.data.session && s.data.session.access_token) || cpTok; } catch (e) {}
       if (s.data && s.data.session && !/type=recovery/.test(location.hash)) await afterLogin(s.data.session.user); else if (!/type=recovery/.test(location.hash)) viewAuth('login');
     } catch (e) { viewError(niceErr(e)); }
   }
@@ -27282,6 +28127,8 @@ html.zk-gate-caps #zkAuth.promo .zkaPromo{ display:block; }
     defaults: baseRules, preset: preset, normalize: normalize, detectPreset: detectPreset,
     compute: compute, maxScore: maxScore, calc: calc, summary: summary, partialBase: partialBase,
     get: get, set: set, rules: cur, begin: begin, end: end, streakOf: streakOf, settle: settle,
+    snap: function () { return JSON.parse(JSON.stringify(_streak)); },
+    restore: function (o) { _streak = (o && typeof o === 'object') ? o : {}; },
     _reset: function () { _cur = null; _active = null; _streak = {}; }
   };
 });
@@ -27622,5 +28469,58 @@ html.zk-gate-caps #zkAuth.promo .zkaPromo{ display:block; }
       return t;
     } catch (e) { return ''; }
   };
+})();
+</script>
+
+<!-- ===== v110: chap tomondagi qo'shimcha "Savollar" tugmasi (pastdagi menyu tugmasi bilan bir xil ishlaydi) ===== -->
+<style id="zkSideMenuStyle">
+#zkSideMenuBtn{position:fixed;left:8px;bottom:calc(100px + env(safe-area-inset-bottom,0px));z-index:59;display:none;align-items:center;justify-content:center;gap:9px;
+ min-width:112px;height:52px;padding:0 16px;border-radius:30px;cursor:pointer;color:#cfe3ff;
+ background:linear-gradient(180deg,rgba(18,30,58,.92),rgba(6,12,28,.95));border:1px solid rgba(140,210,255,.35);box-shadow:0 10px 30px rgba(0,0,0,.5);
+ font:700 14px/1 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;transition:border-color .2s,color .2s,transform .15s}
+#zkSideMenuBtn.open{z-index:61;height:34px}
+#zkSideMenuBtn:hover{color:#fff;border-color:rgba(255,213,104,.8)}
+#zkSideMenuBtn:active{transform:scale(.94)}
+#zkSideMenuBtn:focus-visible{outline:2px solid #ffd568;outline-offset:2px}
+</style>
+<script id="zkSideMenuScript">
+(function () {
+  var btn = document.createElement('button');
+  btn.id = 'zkSideMenuBtn'; btn.type = 'button'; btn.title = 'Test tanlash menyusi';
+  btn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Savollar</span>';
+  btn.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+  btn.addEventListener('click', function () {
+    btn.blur();
+    var main = document.getElementById('openTestPanelBtn');
+    if (main) main.click();
+  });
+  document.body.appendChild(btn);
+  var ICON_MENU = 'M4 6h16M4 12h16M4 18h16', ICON_X = 'M6 6l12 12M18 6L6 18';
+  var path = btn.querySelector('path'), label = btn.querySelector('span');
+  // Panel yopiq: chapda "Savollar". Panel ochiq: panel tagida "Yopish".
+  function sync() {
+    var main = document.getElementById('openTestPanelBtn'), card = document.getElementById('leftCard');
+    var show = !!main && getComputedStyle(main).display !== 'none';
+    btn.style.display = show ? 'flex' : 'none';
+    if (!show) return;
+    var open = !!card && card.classList.contains('active') && getComputedStyle(card).display !== 'none';
+    btn.classList.toggle('open', open);
+    path.setAttribute('d', open ? ICON_X : ICON_MENU);
+    label.textContent = open ? 'Yopish' : 'Savollar';
+    btn.title = open ? 'Menyuni yopish' : 'Test tanlash menyusi';
+    if (!open) { btn.style.left = btn.style.top = btn.style.bottom = ''; return; }
+    var h = btn.offsetHeight, w = btn.offsetWidth, r = card.getBoundingClientRect();
+    // Panel tagida tugmaga joy qoldiriladi (kichik ekranda panel ichi aylantiriladi)
+    if (r.bottom + h + 8 > window.innerHeight) {
+      card.style.setProperty('max-height', (window.innerHeight - r.top - h - 10) + 'px', 'important');
+      card.style.setProperty('overflow-y', 'auto', 'important');
+      card.style.setProperty('box-sizing', 'border-box', 'important');
+      r = card.getBoundingClientRect();
+    }
+    btn.style.left = (card.offsetLeft + (card.offsetWidth - w) / 2) + 'px';
+    btn.style.top = (r.bottom + 4) + 'px';
+    btn.style.bottom = 'auto';
+  }
+  setInterval(sync, 150);
 })();
 </script>
