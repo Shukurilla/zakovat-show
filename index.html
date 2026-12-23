@@ -13745,7 +13745,7 @@ var boardTitle = null;
           }
         }
         easingAngle += (spinState.angle - easingAngle) * Math.min(1, dt * 12);
-        discGroup.rotation.y = easingAngle; updateResult(); try { __zkPointerTick(dt); } catch (e) {}
+        discGroup.rotation.y = easingAngle; try{window.ZKO&&ZKO.wheel(spinState,sectorCount,envelopeMeshes,pointerTipMarker)}catch(e){} updateResult(); try { __zkPointerTick(dt); } catch (e) {}
         // ULTIMATE MULTI UX: WebGL variant kartalarida tanlovni yumshoq puls/pop bilan ko‘rsatish.
         try {
           if (boardOptionMeshes && boardOptionMeshes.length) {
@@ -24640,7 +24640,8 @@ function members(i){return Object.keys(M).map(function(k){return M[k]}).filter(f
 function cap(i){var a=members(i),live=a.filter(function(m){return Date.now()-m.seen<20000});var c=a.filter(function(m){return m.cap&&live.indexOf(m)>=0})[0]||live[0];return c?c.id:null}
 function state(){var list=[];for(var i=0;i<Math.max(N,groups.length);i++){list.push({name:(groups[i]&&groups[i].name)||(i+1)+'-guruh',score:(groups[i]&&groups[i].score)||0,cap:cap(i),members:members(i).map(function(m){return m.id})})}
  var out=null;if(q){out=Object.assign({},q);delete out.data;out.votes=[0,0,0,0];members(q.turn).forEach(function(m){if(m.q===q.id)m.a.forEach(function(x){out.votes[x]++})})}
- return{groups:list,q:out,phase:phase}}
+ return{groups:list,q:out,phase:phase,w:W}}
+var W=null,wt=0,ws='';
 function push(){if(!down)return;clearTimeout(timer);timer=setTimeout(function(){down.send({type:'broadcast',event:'s',payload:state()});paint()},300)}
 function onMsg(p){
  if(!p||!p.k)return;var m=M[p.k];
@@ -24670,6 +24671,9 @@ function open(){
  box.querySelector('#zkoN').onchange=function(e){N=Math.min(6,Math.max(1,e.target.value|0));push()};
  setInterval(push,5000);push()}
 window.ZKO={
+ wheel:function(s,n,env,tip){if(!down)return;var now=Date.now(),used=[];env.forEach(function(e,i){if(!e.visible||e.userData.isUsed)used.push(i)});
+  var sig=[n,used,s.spinning,s.spinning?0:s.angle.toFixed(3)].join('|');if(sig===ws&&(!s.spinning||now-wt<1000))return;if(now-wt<200)return;ws=sig;wt=now;
+  var v=new THREE.Vector3();tip.getWorldPosition(v);W={a:s.angle,v:s.spinning?s.velocity:0,n:n,used:used,p:Math.atan2(v.z,v.x)};down.send({type:'broadcast',event:'w',payload:W})},
  spin:function(){phase='spin';q=null;push()},
  question:function(d,turn,idx,g,fn){groups=g;N=g.length;pick=fn;phase='q';var c=correctCount(d);q={id:++qn,n:idx+1,turn:turn,open:true,multi:c>1,data:d,text:plain(d.question),imgs:imgs(d.question),opts:(d.options||[]).slice(0,4).map(function(o){return{text:plain(o),imgs:imgs(o)}})};push()},
  close:function(right){if(q){q.open=false;q.right=right||''}setTimeout(push,800)}};

@@ -1,4 +1,5 @@
 <!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Zakovat Online</title>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.9"></script>
 <style>
 body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 0,#173a78,#070d24 70%);color:#eef4ff;font:600 17px Montserrat,system-ui,sans-serif;text-align:center}
@@ -6,7 +7,7 @@ main{max-width:480px;margin:auto;padding:18px}h1{color:#ffd36a;font-size:24px}
 input,button{box-sizing:border-box;width:100%;margin:6px 0;padding:15px;border-radius:14px;border:1px solid #ffffff38;background:#ffffff14;color:#fff;font:inherit}
 button.on{background:#ffd36a;color:#14203f}button:disabled{opacity:.45}img{max-width:100%;border-radius:12px}
 #w{width:150px;height:150px;margin:20px auto;border-radius:50%;border:6px solid #ffd36a;background:repeating-conic-gradient(#2456b8 0 30deg,#7b35a8 0 60deg);animation:s .7s linear infinite}@keyframes s{to{transform:rotate(360deg)}}
-</style></head><body><main><h1>ZAKOVAT ONLINE</h1><div id="a"></div></main><script>
+</style></head><body><main><h1>ZAKOVAT ONLINE</h1><div id="d" hidden></div><div id="a"></div></main><script>
 const C={url:"https://tdqxrkbvizgwkmooixgt.supabase.co",key:"sb_publishable_2o0mlV4D7DypEH6n7SHYFw_Lobgvuwk"};
 const code=new URLSearchParams(location.search).get('r'),A=document.getElementById('a');
 const rnd=()=>Math.random().toString(36).slice(2,10);
@@ -28,7 +29,7 @@ function draw(){
  const g=st.groups[me.g];if(!g)return el('p','Guruh topilmadi.');
  el('p',me.name+' • '+g.name+(g.cap===me.id?' • Sardor ⭐':''));
  el('p',st.groups.map(x=>x.name+': '+x.score).join('  |  '));
- if(st.phase==='spin'){el('div').id='w';return el('p','Baraban aylanmoqda…')}
+ if(st.phase==='spin')return el('p',W&&W.v?'Baraban aylanmoqda…':'Baraban to‘xtadi');
  const q=st.q;if(!q)return el('p','Kutib turing. O‘yinni boshlovchi boshqaradi.');
  if(q.id!==qid){qid=q.id;sel=[];last=''}
  el('h2',q.n+'-savol • '+st.groups[q.turn].name);el('p',q.text);
@@ -41,6 +42,34 @@ function draw(){
   b.disabled=!mine;if(sel.includes(i))b.className='on'});
  if(mine&&cap)el('button','✅ TASDIQLASH',()=>send('final',{q:q.id,a:sel})).disabled=!sel.length;
 }
+let W=null,R,S,Cam,disc,ptr,sig='',prev=0;
+function wheel(t){
+ requestAnimationFrame(wheel);const D=document.getElementById('d');
+ D.hidden=!(W&&me.name&&st&&(st.phase!=='q'));if(D.hidden||!window.THREE){prev=t;return}
+ const T=THREE;
+ if(!R){try{R=new T.WebGLRenderer({antialias:true,alpha:true})}catch(e){D.textContent='Bu telefonda 3D ochilmadi';W=null;return}
+  const w=Math.min(innerWidth-36,444);R.setPixelRatio(Math.min(devicePixelRatio,2));R.setSize(w,w*.85);D.appendChild(R.domElement);
+  S=new T.Scene();Cam=new T.PerspectiveCamera(42,1/.85,.1,50);Cam.position.set(0,7.4,6.4);Cam.lookAt(0,-.4,0);
+  S.add(new T.AmbientLight(0xffffff,1.3));const l=new T.DirectionalLight(0xffffff,2);l.position.set(3,8,5);S.add(l);
+  ptr=new T.Mesh(new T.ConeGeometry(.28,1,4),new T.MeshPhongMaterial({color:0xffd36a}));S.add(ptr)}
+ const key=W.n+':'+W.used;
+ if(key!==sig){sig=key;if(disc)S.remove(disc);disc=new T.Group();S.add(disc);
+  const mat=c=>new T.MeshPhongMaterial({color:c,shininess:80,side:T.DoubleSide}),add=(g,m,x,y,z)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);disc.add(o);return o};
+  add(new T.CylinderGeometry(3.7,3.9,.45,64),mat(0xb98a2e),0,-.25,0);const A=Math.PI*2/W.n;
+  for(let i=0;i<W.n;i++){const s=i*A-Math.PI/2,m=s+A/2,x=Math.cos(m)*2.8,z=Math.sin(m)*2.8;
+   add(new T.CircleGeometry(3.55,24,s,A),mat(i%2?0x173a78:0x2456b8),0,0,0).rotation.x=Math.PI/2;
+   if(W.used.includes(i))continue;
+   add(new T.BoxGeometry(.8,.28,.55),mat(0xf4ead2),x,.18,z).rotation.y=-m+Math.PI/2;
+   const c=document.createElement('canvas');c.width=c.height=64;const k=c.getContext('2d');k.fillStyle='#ffd36a';k.beginPath();k.arc(32,32,30,0,7);k.fill();k.fillStyle='#14203f';k.font='bold 32px sans-serif';k.textAlign='center';k.textBaseline='middle';k.fillText(i+1,32,34);
+   const p=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c)}));p.position.set(x,.75,z);p.scale.set(.62,.62,1);disc.add(p)}
+  add(new T.SphereGeometry(.55,32,16,0,7,0,1.6),mat(0x1f9d63),0,0,0);disc.rotation.y=W.shown??W.a}
+ const f=Math.min((t-prev)/16.7||1,4);prev=t;
+ if(W.v){W.a+=W.v*f;W.v*=Math.pow(.958,f);if(W.v<.02)W.v=0}
+ disc.rotation.y+=(W.a-disc.rotation.y)*Math.min(1,.2*f);W.shown=disc.rotation.y;
+ ptr.position.set(Math.cos(W.p)*4,.5,Math.sin(W.p)*4);ptr.lookAt(0,.5,0);ptr.rotateX(Math.PI/2);
+ R.render(S,Cam)}
+requestAnimationFrame(wheel);
+function setW(w){if(w)W=Object.assign(w,{shown:W?W.shown:undefined})}
 function join(){
  const n=el('input');n.id='n';n.placeholder='Ismingiz';n.maxLength=30;
  el('p','Qaysi guruhdansiz?');let g=null;
@@ -53,6 +82,6 @@ function join(){
  f.onchange=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),s=Math.min(im.width,im.height);c.width=c.height=96;c.getContext('2d').drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,96,96);go(c.toDataURL('image/jpeg',.7))};im.src=URL.createObjectURL(f.files[0])};
 }
 draw();
-if(code){sb.channel('zkd-'+code).on('broadcast',{event:'s'},m=>{st=m.payload;draw()}).subscribe(s=>{if(s==='SUBSCRIBED'){me.name?hello():send('who')}});
+if(code){sb.channel('zkd-'+code).on('broadcast',{event:'s'},m=>{st=m.payload;if(!W)setW(st.w);st.w=0;draw()}).on('broadcast',{event:'w'},m=>{setW(m.payload);last='';draw()}).subscribe(s=>{if(s==='SUBSCRIBED'){me.name?hello():send('who')}});
  setInterval(()=>{if(me.name)send('ping');if(!st||(me.name&&!st.groups.some(g=>g.members.includes(me.id))))me.name?hello():send('who')},7000)}
 </script></body></html>
