@@ -1,0 +1,105 @@
+<!doctype html><html lang="uz"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Zakovat LIVE</title>
+<style>
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 0,#17324a,#050b14 80%);color:#eaf6ff;font:600 17px Arial,sans-serif}
+main{max-width:760px;margin:auto;padding:16px;text-align:center}
+h1{color:#ffe08a;font:italic 800 30px Georgia,serif;margin:8px}
+input,select,button{font:inherit;border-radius:12px;border:1px solid #3a6a86;padding:12px;margin:5px;background:#071523;color:#fff;max-width:100%;box-sizing:border-box}
+button{cursor:pointer}.go{background:linear-gradient(#f8e08f,#d3a83a);color:#2b1b00;font-weight:900;border:0}
+.box{background:#0d2236;border:1px solid #2c566f;border-radius:18px;padding:16px;margin:10px 0;overflow-x:auto}
+.box img{max-width:100%;height:auto;max-height:38vh}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opts button{margin:0;min-height:80px;border:4px solid transparent}
+.opts button:nth-child(4n+1){background:#c62f45}.opts button:nth-child(4n+2){background:#1766c2}
+.opts button:nth-child(4n+3){background:#a97700}.opts button:nth-child(4n){background:#23803a}
+.opts .sel{border-color:#fff}.opts .dim{opacity:.3}
+.row{display:flex;justify-content:space-between;padding:8px 14px;margin:5px 0;background:#132f48;border-radius:10px;text-align:left}
+.chip{display:inline-block;background:#1b4263;border-radius:99px;padding:6px 14px;margin:4px}
+.big{font-size:44px;font-weight:900;color:#ffe08a;letter-spacing:3px}label{display:block;text-align:left;margin:6px}
+@media(max-width:480px){.opts{grid-template-columns:1fr}}
+</style></head><body><main id="m"></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>MathJax={startup:{typeset:false}}</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js" async></script>
+<script>
+const sb=supabase.createClient('https://tdqxrkbvizgwkmooixgt.supabase.co','sb_publishable_2o0mlV4D7DypEH6n7SHYFw_Lobgvuwk');
+const P=new URLSearchParams(location.search),m=document.getElementById('m');
+let code=P.get('code'),token=null,host=false,key='',sel=[],busy=false;
+const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function clean(h){const d=new DOMParser().parseFromString(String(h??''),'text/html');
+ d.querySelectorAll('script,style,iframe,object,embed,link,meta,form,svg,math,base').forEach(e=>e.remove());
+ d.body.querySelectorAll('*').forEach(e=>[...e.attributes].forEach(a=>{const n=a.name;
+  if(!['src','style','class','colspan','rowspan','alt'].includes(n)||(n=='src'&&!/^(data:image|https:)/.test(a.value)))e.removeAttribute(n)}));
+ return d.body.innerHTML}
+const math=()=>window.MathJax?.typesetPromise?.([m]);
+async function rpc(f,a){const r=await sb.rpc(f,a);if(r.error)throw r.error;return r.data}
+const fail=e=>alert(e.message||e);
+const list=a=>a.map((p,i)=>`<div class="row"><span>${['🥇','🥈','🥉'][i]||i+1+'.'} ${esc(p.name)}</span><b>${p.score}</b></div>`).join('');
+
+async function teacher(){
+ host=true;
+ if(!(await sb.auth.getSession()).data.session){m.innerHTML='<h1>Zakovat LIVE</h1><div class="box">Avval shu brauzerda platformaga kiring, keyin sahifani yangilang.</div>';return}
+ const tests=(await rpc('lib_index')).tests||[];
+ m.innerHTML=`<h1>Zakovat LIVE</h1><div class="box"><select id="t"><option value="">Testni tanlang</option>${tests.map((t,i)=>`<option value="${i}">${esc(t.c+' · '+t.s+' · '+t.t)}</option>`).join('')}</select>
+ <select id="s">${[15,20,30,60,90].map(v=>`<option value="${v}" ${v==30?'selected':''}>${v} soniya</option>`).join('')}</select><div id="ql"></div><button class="go" id="mk">🔗 Havola olish</button></div>`;
+ let qs=[];
+ t.onchange=async()=>{const x=tests[t.value];qs=[];ql.innerHTML='';if(!x)return;
+  const d=await rpc('lib_get_test',{p_cls:x.c,p_sub:x.s,p_test:x.t});
+  qs=(d.questions||[]).filter(q=>q.options?.length>1&&!/class="zq[a-z]-data"/.test(q.question)).map(q=>{
+   const c=[...new Set([].concat(q.correct).map(Number))].sort((a,b)=>a-b);return{q:q.question,o:q.options,c,m:q.type=='multiple'}});
+  ql.innerHTML=qs.length?qs.map((q,i)=>`<label><input type="checkbox" checked value="${i}"> ${i+1}. ${esc(new DOMParser().parseFromString(q.q,'text/html').body.textContent.slice(0,90))}</label>`).join(''):'Bu testda bir yoki ko‘p tanlovli savol yo‘q.'};
+ mk.onclick=async()=>{const p=[...ql.querySelectorAll(':checked')].map(e=>qs[e.value]);if(!p.length)return fail('Savol tanlang');
+  try{code=await rpc('live_create',{p_title:tests[t.value].t,p_qs:p,p_secs:+s.value});history.replaceState(0,'','?host='+code);tick()}catch(e){fail(e)}};
+}
+function student(){
+ token=code&&localStorage.getItem('zl_'+code);if(token)return tick();
+ m.innerHTML=`<h1>Zakovat LIVE</h1><div class="box"><input id="c" inputmode="numeric" placeholder="O‘yin kodi" value="${esc(code||'')}"><br><input id="n" placeholder="Ism va familiya" maxlength="30"><br><button class="go" id="j">Qo‘shilish</button></div>`;
+ j.onclick=async()=>{try{code=c.value.trim();token=await rpc('live_join',{p_code:code,p_name:n.value});localStorage.setItem('zl_'+code,token);tick()}catch(e){fail(e)}};
+}
+async function tick(){
+ clearTimeout(tick.t);
+ try{const s=await rpc('live_state',{p_code:code,p_token:token});
+  if(!s){if(!host){localStorage.removeItem('zl_'+code);code=null;return student()}m.innerHTML='<div class="box">O‘yin topilmadi.</div>';return}
+  draw(s);
+  if(host&&s.phase=='q'&&s.wait<0&&(s.left<=0||(s.players&&s.answered>=s.players)))await next(s);
+  if(s.phase=='end')return;
+ }catch(e){console.warn(e)}
+ tick.t=setTimeout(tick,1200);
+}
+async function next(s){if(busy)return;busy=true;try{await rpc('live_next',{p_code:code,p_phase:s.phase,p_idx:s.idx})}catch(e){fail(e)}busy=false}
+function draw(s){
+ const stage=s.phase=='q'?(s.wait>0?'w':'a'):s.phase, k=[stage,s.idx,s.me?.sent,s.phase=='lobby'?s.players:''].join();
+ if(k!=key){ if(s.idx+''!=key.split(',')[1])sel=[]; key=k; render(s,stage); math() }
+ const tm=document.getElementById('tm');
+ if(tm)tm.textContent=stage=='w'?Math.ceil(s.wait):'⏱ '+Math.max(0,Math.ceil(s.left))+(host?` · javob: ${s.answered}/${s.players}`:'');
+}
+function render(s,st){
+ const me=s.me,q=s.q,head=`<div>${s.idx+1}/${s.total}-savol</div>`;let h='';
+ if(st=='lobby'){const url=location.origin+location.pathname+'?code='+code;
+  h=host?`<h1>${esc(s.title)}</h1><div class="big">${code}</div><div class="box">${esc(url)}<br><button id="cp">Nusxalash</button><button id="tg">Telegramga yuborish</button></div><h3>Qo‘shildi: ${s.players}</h3>${s.top.map(p=>`<span class="chip">${esc(p.name)}</span>`).join('')}<br><button class="go" id="nx" ${s.players?'':'disabled'}>▶ START</button>`
+  :`<h1>${esc(me.name)}</h1><div class="box">Qo‘shildingiz! O‘qituvchi START bosishini kuting.<br>Qatnashchilar: ${s.players}</div>`}
+ else if(st=='end'){
+  h=`<h1>🏆 Yakuniy natija</h1>${list(s.top)}`;
+  if(me)h+=`<div class="box">Siz: <b>${me.rank}-o‘rin</b>, ${me.score} ball</div>`;
+  if(host)h+=`<div class="box"><h3>Savollar bo‘yicha to‘g‘ri javoblar</h3>${(s.stats||[]).map((n,i)=>`<div class="row"><span>${i+1}-savol</span><b>${s.players?Math.round(n*100/s.players):0}%</b></div>`).join('')}</div><button class="go" onclick="location.href=location.pathname+'?host=1'">Yangi o‘yin</button>`}
+ else{
+  h=head+(q?`<div class="box">${clean(q.q)}</div>`:'')+(st!='result'?'<div class="big" id="tm"></div>':'');
+  if(st=='a'&&q){h+=me?.sent?'<div class="box">✅ Javob qabul qilindi. Kuting…</div>':(q.m?'<div>Bir nechta javobni belgilang</div>':'')+opts(q,s)+(q.m&&!host?'<button class="go" id="send">Yuborish</button>':'')}
+  if(st=='result'){h+=opts(q,s);
+   if(me)h+=`<div class="box">${me.ok?'✅ To‘g‘ri! +'+me.pts:me.sent?'❌ Noto‘g‘ri':'⌛ Ulgurmadingiz'}<br><b>${me.rank}-o‘rin · ${me.score} ball</b></div>`;
+   h+=`<h3>Peshqadamlar</h3>${list(s.top.slice(0,5))}`+(host?`<button class="go" id="nx">${s.idx+1<s.total?'Keyingi savol ▶':'Natijalar 🏆'}</button>`:'')}
+ }
+ m.innerHTML=h;
+ const $=i=>document.getElementById(i);
+ if($('nx'))$('nx').onclick=async()=>{await next(s);tick()};
+ if($('cp'))$('cp').onclick=()=>navigator.clipboard.writeText(location.origin+location.pathname+'?code='+code);
+ if($('tg'))$('tg').onclick=()=>open('https://t.me/share/url?url='+encodeURIComponent(location.origin+location.pathname+'?code='+code)+'&text='+encodeURIComponent('Zakovat LIVE o‘yiniga qo‘shiling!'));
+ if(st=='a'&&!host&&!me.sent){const bs=[...m.querySelectorAll('.opts button')];
+  const send=async()=>{if(!sel.length)return;try{await rpc('live_answer',{p_token:token,p_idx:s.idx,p_choice:sel});tick()}catch(e){fail(e)}};
+  bs.forEach((b,i)=>{b.classList.toggle('sel',sel.includes(i));b.onclick=()=>{if(!q.m){sel=[i];return send()}
+   sel=sel.includes(i)?sel.filter(x=>x!=i):[...sel,i];b.classList.toggle('sel')}});
+  if($('send'))$('send').onclick=send}
+}
+const opts=(q,s)=>`<div class="opts">${q.o.map((o,i)=>`<button class="${s.correct?(s.correct.includes(i)?'sel':'dim'):''}">${s.correct?.includes(i)?'✔ ':''}${clean(o)}</button>`).join('')}</div>`;
+if(P.get('host')){host=true;if(P.get('host')!='1'){code=P.get('host');tick()}else teacher().catch(fail)}else student();
+</script></body></html>
