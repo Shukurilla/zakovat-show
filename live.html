@@ -30,9 +30,10 @@ button{cursor:pointer}.go{background:linear-gradient(#f8e08f,#d3a83a);color:#2b1
 .bar{height:12px;background:#132f48;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:#7dffa8;transition:width 1.2s linear}.bar.hot i{background:#ff5d6c}
 .cf{position:fixed;top:-12px;width:9px;height:14px;animation:fall 3.5s linear forwards;pointer-events:none}
 #snd{position:fixed;right:8px;bottom:8px;z-index:5}
+#auto{position:fixed;left:8px;bottom:8px;z-index:5}.row.mine{outline:3px solid #ffe08a}.end .board .row{animation:in .6s both}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media(max-width:480px){.opts{grid-template-columns:1fr}}
-</style></head><body><main id="m"></main><button id="snd" aria-label="Ovoz">🔊</button>
+</style></head><body><main id="m"></main><button id="snd" aria-label="Ovoz">🔊</button><button id="auto" hidden></button>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>MathJax={startup:{typeset:false}}</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js" async></script>
@@ -49,7 +50,7 @@ function clean(h){const d=new DOMParser().parseFromString(String(h??''),'text/ht
 const math=()=>window.MathJax?.typesetPromise?.([m]);
 async function rpc(f,a){const r=await sb.rpc(f,a);if(r.error)throw r.error;return r.data}
 const fail=e=>alert(e.message||e);
-const list=a=>a.map((p,i)=>`<div class="row"><span>${['🥇','🥈','🥉'][i]||i+1+'.'} ${esc(p.name)}</span><span>${p.d?`<small class="gain">+${p.d}</small>`:''} <b data-f="${p.score-(p.d||0)}" data-t="${p.score}">${p.score-(p.d||0)}</b></span></div>`).join('');
+const list=a=>a.map((p,i)=>`<div class="row ${p.name===p.me?'mine':''}" style="animation-delay:${p.end?Math.max(0,3-i)*.8:0}s"><span>${['🥇','🥈','🥉'][i]||i+1+'.'} ${esc(p.name)}${p.n!=null&&p.end?` <small>(${p.n}/${p.end} to‘g‘ri)</small>`:''}</span><span>${p.d?`<small class="gain">+${p.d}</small>`:''} <b data-f="${p.score-(p.d||0)}" data-t="${p.score}">${p.score-(p.d||0)}</b></span></div>`).join('');
 // ball sanab chiqadi, keyin qatorlar yangi o'rniga siljiydi
 function animate(){
  m.querySelectorAll('[data-t]').forEach(e=>{const f=+e.dataset.f,t=+e.dataset.t,start=performance.now()+400;
@@ -90,6 +91,10 @@ function enter(s,st){
   for(let i=0;i<10;i++)tone(900+i*60,.5+i*.14,.05,'square',.04)}
  if(st=='end'){tune([523,523,523,698,880,784,880,1047],.18,.35,'triangle',.16);confetti()}
 }
+// avto rejim: natija 7 soniya ko'rsatiladi, keyin o'zi davom etadi
+let auto=localStorage.getItem('zl_auto')=='1',due=0;
+const autoBtn=document.getElementById('auto'),autoText=()=>autoBtn.textContent=auto?'⏸ Avto: yoqilgan':'▶ Avto: o‘chiq';
+autoBtn.onclick=()=>{auto=!auto;due=0;localStorage.setItem('zl_auto',auto?1:0);autoText()};autoText();
 async function teacher(){
  host=true;
  if(!(await sb.auth.getSession()).data.session){m.innerHTML='<h1>Zakovat LIVE</h1><div class="box">Avval shu brauzerda platformaga kiring, keyin sahifani yangilang.</div>';return}
@@ -116,6 +121,9 @@ async function tick(){
   if(!s){if(!host){localStorage.removeItem('zl_'+code);code=null;return student()}m.innerHTML='<div class="box">O‘yin topilmadi.</div>';return}
   draw(s);
   if(host&&s.phase=='q'&&s.wait<0&&(s.left<=0||(s.players&&s.answered>=s.players)))await next(s);
+  autoBtn.hidden=!host||s.phase=='end';
+  if(host&&auto&&s.phase=='result'){due=due||Date.now()+7000;const b=document.getElementById('nx'),left=Math.ceil((due-Date.now())/1000);
+   if(b)b.textContent=`Avtomatik davom etadi: ${Math.max(0,left)}`;if(left<=0){due=0;await next(s)}}else due=0;
   if(s.phase=='end')return;
  }catch(e){console.warn(e)}
  tick.t=setTimeout(tick,1200);
@@ -138,9 +146,9 @@ function render(s,st){
   h=host?`<h1>${esc(s.title)}</h1><div class="big">${code}</div><div class="box">${esc(url)}<br><button id="cp">Nusxalash</button><button id="tg">Telegramga yuborish</button></div><h3>Qo‘shildi: ${s.players}</h3>${s.top.map(p=>`<span class="chip">${esc(p.name)}</span>`).join('')}<br><button class="go" id="nx" ${s.players?'':'disabled'}>▶ START</button>`
   :`<h1>${esc(me.name)}</h1><div class="box">Qo‘shildingiz! O‘qituvchi START bosishini kuting.<br>Qatnashchilar: ${s.players}</div>`}
  else if(st=='end'){
-  h=`<h1>🏆 Yakuniy natija</h1><div class="board">${list(s.top.map(p=>({...p,d:0})))}</div>`;
+  h=`<h1>🏆 Yakuniy natija</h1><div class="board">${list(s.top.map(p=>({...p,d:0,end:s.total,me:me?.name})))}</div>`;
   if(me)h+=`<div class="box">Siz: <b>${me.rank}-o‘rin</b>, ${me.score} ball</div>`;
-  if(host)h+=`<div class="box"><h3>Savollar bo‘yicha to‘g‘ri javoblar</h3>${(s.stats||[]).map((n,i)=>`<div class="row"><span>${i+1}-savol</span><b>${s.players?Math.round(n*100/s.players):0}%</b></div>`).join('')}</div><button class="go" onclick="location.href=location.pathname+'?host=1'">Yangi o‘yin</button>`}
+  h+=`<div class="box"><h3>Savollar bo‘yicha to‘g‘ri javoblar</h3>${(s.stats||[]).map((n,i)=>`<div class="row"><span>${i+1}-savol</span><b>${s.players?Math.round(n*100/s.players):0}%</b></div>`).join('')}</div>`+(host?`<button class="go" onclick="location.href=location.pathname+'?host=1'">Yangi o‘yin</button>`:'')}
  else{
   h=head+(q?`<div class="box">${clean(q.q)}</div>`:'')+(st!='result'?'<div class="big" id="tm"></div>':'');
   if(st=='a'&&q){h+=me?.sent?'<div class="box">✅ Javob qabul qilindi. Kuting…</div>':(q.m?'<div>Bir nechta javobni belgilang</div>':'')+opts(q,s)+(q.m&&!host?'<button class="go" id="send">Yuborish</button>':'')}
