@@ -31,6 +31,9 @@ button{cursor:pointer}.go{background:linear-gradient(#f8e08f,#d3a83a);color:#2b1
 .cf{position:fixed;top:-12px;width:9px;height:14px;animation:fall 3.5s linear forwards;pointer-events:none}
 #snd{position:fixed;right:8px;bottom:8px;z-index:5}
 #auto{position:fixed;left:8px;bottom:8px;z-index:5}.row.mine{outline:3px solid #ffe08a}.end .board .row{animation:in .6s both}
+.slot{display:flex;gap:8px;align-items:center;margin:6px 0;text-align:left}.slot>span{flex:1;min-width:0;overflow-wrap:anywhere}.slot button{flex:1;min-height:52px;margin:0;border-style:dashed}
+.slot button.on{border:3px solid #ffe08a}.slot button.full{border-style:solid;background:#1766c2}.slot button.good{background:#23803a}.slot button.bad{background:#a92a3e}
+.pool button{background:#1b4263}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media(max-width:480px){.opts{grid-template-columns:1fr}}
 </style></head><body><main id="m"></main><button id="snd" aria-label="Ovoz">🔊</button><button id="auto" hidden></button>
@@ -65,7 +68,7 @@ function animate(){
 }
 function card(me){
  const up=me.was-me.rank,prev=me.score-(me.pts||0);
- return `<div class="box me">${me.ok?'✅ To‘g‘ri!':me.sent?'❌ Noto‘g‘ri':'⌛ Ulgurmadingiz'}${me.pts?` <span class="gain">+${me.pts} ball</span>`:''}
+ return `<div class="box me">${me.ok?'✅ To‘g‘ri!':me.pts?'🟡 Qisman to‘g‘ri':me.sent?'❌ Noto‘g‘ri':'⌛ Ulgurmadingiz'}${me.pts?` <span class="gain">+${me.pts} ball</span>`:''}
  <div class="score" data-f="${prev}" data-t="${me.score}">${prev}</div><b>${me.rank}-o‘rin</b> ${up>0?`<span class="gain">▲ ${up} pog‘ona</span>`:up<0?`▼ ${-up} pog‘ona`:''}
  ${me.streak>1?`<div>🔥 Ketma-ket ${me.streak} ta to‘g‘ri</div>`:''}<div>${me.gap?`Oldingi o‘ringacha ${me.gap} ball`:'👑 Siz peshqadamsiz!'}</div></div>`}
 
@@ -95,6 +98,40 @@ function enter(s,st){
 let auto=localStorage.getItem('zl_auto')=='1',due=0;
 const autoBtn=document.getElementById('auto'),autoText=()=>autoBtn.textContent=auto?'⏸ Avto: yoqilgan':'▶ Avto: o‘chiq';
 autoBtn.onclick=()=>{auto=!auto;due=0;localStorage.setItem('zl_auto',auto?1:0);autoText()};autoText();
+// savol turlari: javob (c) telefonga yuborilmaydi, variantlar (o) aralashtiriladi
+const mix=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function slots(t,q,l,ans,extra=[]){const all=mix([...ans.map((v,i)=>[v,i]),...extra.map(v=>[v,-1])]);
+ return{t,q,l,o:all.map(x=>x[0]),c:ans.map((v,i)=>all.findIndex(x=>x[1]==i))}}
+function convert(x){
+ const z=/data-zqm="([^"]*)"/.exec(x.question||'');
+ if(!z){if(/class="zq[a-z]-data"/.test(x.question)||!(x.options?.length>1))return;
+  return{q:x.question,o:x.options,c:[...new Set([].concat(x.correct).map(Number))].sort((a,b)=>a-b),m:x.type=='multiple'}}
+ let d;try{d=JSON.parse(decodeURIComponent(z[1]))}catch(e){return}
+ const p=(d.p||[]).filter(r=>r[0]!==''&&r[1]!=='');
+ if(d.k=='order'&&p.length>1&&p.length<=12)return slots('order','↕ '+(d.q||d.t||'Tartiblang')+(d.a||d.z?`<div><small>${esc(d.a||'')} → ${esc(d.z||'')}</small></div>`:''),p.map((r,i)=>(i+1)+'-o‘rin'),p.map(r=>r[1]));
+ if(!d.k&&p.length>1&&p.length<=12)return slots('match','🧩 '+(d.t||'Moslikni toping'),p.map(r=>r[0]),p.map(r=>r[1]));
+ if(d.k=='fill'){const a=[],q=String(d.q||'').replace(/\[\[([^\[\]]{1,60}?)\]\]/g,(_,w)=>{a.push(w.trim());return ` <b>___(${a.length})</b> `});
+  if(a.length&&a.length<=12)return slots('fill',q,a.map((w,i)=>`(${i+1})`),a,d.d||[])}
+}
+function typed(q,s){
+ const n=q.c?.length||q.l.length,me=s.me;
+ if(sel.length!=n)sel=Array(n).fill(null);
+ const open_=s.phase=='q'&&me&&!me.sent,show=s.correct;
+ let h=q.l.map((l,k)=>{const v=show?s.correct[k]:sel[k];let cls=v!=null?'full':'';
+  if(show&&me)cls=sel[k]!=null&&q.o[sel[k]]===q.o[v]?'good':'bad';
+  return `<div class="slot"><span>${clean(l)}</span><button data-k="${k}" class="${cls}">${v!=null?clean(q.o[v]):'…'}</button></div>`}).join('');
+ if(!show)h+=`<div class="pool">${(ord.length==q.o.length?ord:ord=mix(q.o.map((_,i)=>i))).filter(i=>!sel.includes(i)).map(i=>`<button data-i="${i}">${clean(q.o[i])}</button>`).join('')}</div>`;
+ if(open_)h+=`<button class="go" id="send" ${sel.includes(null)?'disabled':''}>Yuborish</button>`;
+ return `<div id="typed">${h}</div>`;
+}
+let ord=[],active=null;
+function bind(q,s){
+ const box=document.getElementById('typed');if(!box||host||s.me.sent)return;
+ const paint=()=>{box.outerHTML=typed(q,s);bind(q,s);math()};
+ box.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const k=active??sel.indexOf(null);if(k<0)return;sel[k]=+b.dataset.i;active=null;tone(740,0,.07);paint()});
+ box.querySelectorAll('[data-k]').forEach(b=>{const k=+b.dataset.k;if(active===k)b.classList.add('on');b.onclick=()=>{if(sel[k]!=null){sel[k]=null;active=k}else active=k;paint()}});
+ const go=box.querySelector('#send');if(go)go.onclick=async()=>{tune([660,990],.07,.1);try{await rpc('live_answer',{p_token:token,p_idx:s.idx,p_choice:sel});tick()}catch(e){fail(e)}};
+}
 async function teacher(){
  host=true;
  if(!(await sb.auth.getSession()).data.session){m.innerHTML='<h1>Zakovat LIVE</h1><div class="box">Avval shu brauzerda platformaga kiring, keyin sahifani yangilang.</div>';return}
@@ -104,9 +141,8 @@ async function teacher(){
  let qs=[];
  t.onchange=async()=>{const x=tests[t.value];qs=[];ql.innerHTML='';if(!x)return;
   const d=await rpc('lib_get_test',{p_cls:x.c,p_sub:x.s,p_test:x.t});
-  qs=(d.questions||[]).filter(q=>q.options?.length>1&&!/class="zq[a-z]-data"/.test(q.question)).map(q=>{
-   const c=[...new Set([].concat(q.correct).map(Number))].sort((a,b)=>a-b);return{q:q.question,o:q.options,c,m:q.type=='multiple'}});
-  ql.innerHTML=qs.length?qs.map((q,i)=>`<label><input type="checkbox" checked value="${i}"> ${i+1}. ${esc(new DOMParser().parseFromString(q.q,'text/html').body.textContent.slice(0,90))}</label>`).join(''):'Bu testda bir yoki ko‘p tanlovli savol yo‘q.'};
+  qs=(d.questions||[]).map(convert).filter(Boolean);
+  ql.innerHTML=qs.length?qs.map((q,i)=>`<label><input type="checkbox" checked value="${i}"> ${i+1}. ${esc(new DOMParser().parseFromString(q.q,'text/html').body.textContent.slice(0,90))}</label>`).join(''):'Bu testda mos savol yo‘q (Xotira va Pazl hozircha qo‘llanmaydi).'};
  mk.onclick=async()=>{const p=[...ql.querySelectorAll(':checked')].map(e=>qs[e.value]);if(!p.length)return fail('Savol tanlang');
   try{code=await rpc('live_create',{p_title:tests[t.value].t,p_qs:p,p_secs:+s.value});history.replaceState(0,'','?host='+code);tick()}catch(e){fail(e)}};
 }
@@ -131,7 +167,7 @@ async function tick(){
 async function next(s){if(busy)return;busy=true;try{await rpc('live_next',{p_code:code,p_phase:s.phase,p_idx:s.idx})}catch(e){fail(e)}busy=false}
 function draw(s){
  const stage=s.phase=='q'?(s.wait>0?'w':'a'):s.phase, k=[stage,s.idx,s.me?.sent,s.phase=='lobby'?s.players:''].join();
- if(k!=key){ if(s.idx+''!=key.split(',')[1]){sel=[];maxLeft=1} key=k; render(s,stage); math() }
+ if(k!=key){ if(s.idx+''!=key.split(',')[1]){sel=[];ord=[];active=null;maxLeft=1} key=k; render(s,stage); math() }
  if(scene!=stage+s.idx){scene=stage+s.idx;enter(s,stage)}
  const tm=document.getElementById('tm');
  const n=Math.max(0,Math.ceil(stage=='w'?s.wait:s.left));
@@ -151,8 +187,9 @@ function render(s,st){
   h+=`<div class="box"><h3>Savollar bo‘yicha to‘g‘ri javoblar</h3>${(s.stats||[]).map((n,i)=>`<div class="row"><span>${i+1}-savol</span><b>${s.players?Math.round(n*100/s.players):0}%</b></div>`).join('')}</div>`+(host?`<button class="go" onclick="location.href=location.pathname+'?host=1'">Yangi o‘yin</button>`:'')}
  else{
   h=head+(q?`<div class="box">${clean(q.q)}</div>`:'')+(st!='result'?'<div class="big" id="tm"></div>':'');
-  if(st=='a'&&q){h+=me?.sent?'<div class="box">✅ Javob qabul qilindi. Kuting…</div>':(q.m?'<div>Bir nechta javobni belgilang</div>':'')+opts(q,s)+(q.m&&!host?'<button class="go" id="send">Yuborish</button>':'')}
-  if(st=='result'){h+=opts(q,s);
+  if(st=='a'&&q?.t){h+=me?.sent?'<div class="box">✅ Javob qabul qilindi. Kuting…</div>':typed(q,s)}
+  else if(st=='a'&&q){h+=me?.sent?'<div class="box">✅ Javob qabul qilindi. Kuting…</div>':(q.m?'<div>Bir nechta javobni belgilang</div>':'')+opts(q,s)+(q.m&&!host?'<button class="go" id="send">Yuborish</button>':'')}
+  if(st=='result'){h+=q.t?typed(q,s):opts(q,s);
    if(me)h+=card(me);
    h+=`<h3>Peshqadamlar</h3><div class="board">${list(s.top.slice(0,5))}</div>`+(host?`<button class="go" id="nx">${s.idx+1<s.total?'Keyingi savol ▶':'Natijalar 🏆'}</button>`:'')}
  }
@@ -162,7 +199,8 @@ function render(s,st){
  if($('nx'))$('nx').onclick=async()=>{await next(s);tick()};
  if($('cp'))$('cp').onclick=()=>navigator.clipboard.writeText(location.origin+location.pathname+'?code='+code);
  if($('tg'))$('tg').onclick=()=>open('https://t.me/share/url?url='+encodeURIComponent(location.origin+location.pathname+'?code='+code)+'&text='+encodeURIComponent('Zakovat LIVE o‘yiniga qo‘shiling!'));
- if(st=='a'&&!host&&!me.sent){const bs=[...m.querySelectorAll('.opts button')];
+ if(st=='a'&&q?.t)bind(q,s);
+ if(st=='a'&&!q?.t&&!host&&!me.sent){const bs=[...m.querySelectorAll('.opts button')];
   const send=async()=>{if(!sel.length)return;tune([660,990],.07,.1);try{await rpc('live_answer',{p_token:token,p_idx:s.idx,p_choice:sel});tick()}catch(e){fail(e)}};
   bs.forEach((b,i)=>{b.classList.toggle('sel',sel.includes(i));b.onclick=()=>{if(!q.m){sel=[i];return send()}
    tone(740,0,.07);sel=sel.includes(i)?sel.filter(x=>x!=i):[...sel,i];b.classList.toggle('sel')}});
