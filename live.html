@@ -61,7 +61,10 @@ button{cursor:pointer}.go{background:linear-gradient(#f8e08f,#d3a83a);color:#2b1
 .p1{animation-delay:6.5s}.p2{animation-delay:3.3s}.p3{animation-delay:1.1s}.p1 .step{height:150px;background:linear-gradient(#ffe68a,#c9960f)}.p2 .step{height:110px;background:linear-gradient(#f2f5f8,#98a6b3)}.p3 .step{height:80px;background:linear-gradient(#f0b27a,#a9622c)}.crown{font-size:36px;animation:pop 1s infinite}
 @keyframes rise{from{opacity:0;transform:translateY(180px) scale(.6)}}.after{animation:in .6s 7.4s both}
 .fw{position:fixed;width:7px;height:7px;border-radius:50%;animation:burst 1.2s ease-out forwards;pointer-events:none;z-index:9}@keyframes burst{to{transform:translate(var(--x),var(--y));opacity:0}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.okmark{display:inline-block;width:64px;height:64px;line-height:64px;border-radius:50%;background:#23803a;font-size:38px;margin:4px;animation:zoom .5s,glow 1.4s .5s infinite}
+#fun{position:relative;height:230px;overflow:hidden;touch-action:manipulation}#fun button{position:absolute;bottom:-60px;background:none;border:0;padding:0;margin:0;font-size:40px;animation:up 3.2s linear forwards}
+#fun button.boom{animation-play-state:paused}@keyframes up{to{bottom:100%}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}#fun{display:none}}
 @media(max-width:480px){.opts{grid-template-columns:1fr}}
 </style></head><body><main id="m"></main><button id="snd" aria-label="Ovoz">🔊</button><button id="auto" hidden></button>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -83,15 +86,15 @@ const fail=e=>alert(e.message||e);
 const list=a=>a.map((p,i)=>`<div class="row ${p.name===p.me?'mine':''}" style="animation-delay:${p.end?7.5+Math.min(i,10)*.12:0}s"><span>${['🥇','🥈','🥉'][i]||i+1+'.'} ${avi(p.name)} ${esc(p.name)}${p.n!=null&&p.end?` <small>(${p.n}/${p.end} to‘g‘ri)</small>`:''}</span><span>${p.d?`<small class="gain">+${p.d}</small>`:''} <b data-f="${p.score-(p.d||0)}" data-t="${p.score}">${p.score-(p.d||0)}</b></span></div>`).join('');
 // ball sanab chiqadi, keyin qatorlar yangi o'rniga siljiydi
 function animate(){
- m.querySelectorAll('[data-t]').forEach(e=>{const f=+e.dataset.f,t=+e.dataset.t,start=performance.now()+400;
-  const step=now=>{if(!e.isConnected)return;const k=Math.min(1,Math.max(0,(now-start)/1600));
+ m.querySelectorAll('[data-t]').forEach(e=>{const f=+e.dataset.f,t=+e.dataset.t,start=performance.now()+200;
+  const step=now=>{if(!e.isConnected)return;const k=Math.min(1,Math.max(0,(now-start)/1100));
    e.textContent=Math.round(f+(t-f)*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(step);else if(t>f)e.classList.add('pop')};
   requestAnimationFrame(step)});
  const rows=[...m.querySelectorAll('.board .row')],tops=rows.map(r=>r.offsetTop),val=r=>+r.querySelector('[data-f]').dataset.f;
  const old=[...rows].sort((a,b)=>val(b)-val(a));
  rows.forEach(r=>{r.style.transition='none';r.style.transform=`translateY(${tops[old.indexOf(r)]-tops[rows.indexOf(r)]}px)`});
  m.offsetHeight;
- setTimeout(()=>rows.forEach(r=>{r.style.transition='';r.style.transform=''}),2100);
+ setTimeout(()=>rows.forEach(r=>{r.style.transition='';r.style.transform=''}),1400);
 }
 function card(me){
  const up=me.was-me.rank,prev=me.score-(me.pts||0);
@@ -122,9 +125,10 @@ function enter(s,st){
  if(st=='end')ceremony();
 }
 // avto rejim: natija 7 soniya ko'rsatiladi, keyin o'zi davom etadi
-let auto=localStorage.getItem('zl_auto')=='1',due=0;
-const autoBtn=document.getElementById('auto'),autoText=()=>autoBtn.textContent=auto?'⏸ Avto: yoqilgan':'▶ Avto: o‘chiq';
-autoBtn.onclick=()=>{auto=!auto;due=0;localStorage.setItem('zl_auto',auto?1:0);autoText()};autoText();
+let auto=localStorage.getItem('zl_auto')=='1',due=0,pause=+localStorage.getItem('zl_pause')||4;
+const autoBtn=document.getElementById('auto'),autoText=()=>autoBtn.textContent=auto?`⏩ Avto: ${pause} s`:'▶ Avto: o‘chiq';
+// bosilganda: o'chiq → 4 → 3 → 6 soniya
+autoBtn.onclick=()=>{if(!auto){auto=true;pause=4}else if(pause==4)pause=3;else if(pause==3)pause=6;else auto=false;localStorage.setItem('zl_pause',pause);due=0;localStorage.setItem('zl_auto',auto?1:0);autoText()};autoText();
 // savol turlari: javob (c) telefonga yuborilmaydi, variantlar (o) aralashtiriladi
 const mix=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 function slots(t,q,l,ans,extra=[]){const all=mix([...ans.map((v,i)=>[v,i]),...extra.map(v=>[v,-1])]);
@@ -275,23 +279,33 @@ function ceremony(){
  later(1800,()=>roll(0,1.3));later(3300,()=>tune([440,587,740],.12,.3));
  later(4200,()=>roll(0,2.2));later(6500,()=>{tune([523,523,523,698,880,784,880,1047],.18,.4,'triangle',.16);confetti();for(let i=0;i<9;i++)later(i*450,firework)});
 }
+// javob yuborilgach: kim ulgurdi va zerikmaslik uchun pufakcha o'yini (ballga ta'sir qilmaydi)
+let pops=0,funT;
+const tips=['Zo‘r! Javobingiz yetib bordi 🚀','Pufakchalarni yoring 🎈','Keyingi savolga tayyorlaning 🧠','Tezlik ham ball keltiradi ⚡'];
+function waitBox(){clearInterval(funT);let n=0;
+ funT=setInterval(()=>{const a=document.getElementById('fun');if(!a)return;if(n%5==0)document.getElementById('tip').textContent=tips[n/5%tips.length];n++;
+  const b=document.createElement('button');b.type='button';b.textContent=['🎈','⭐','🫧','🍀','💎'][Math.random()*5|0];b.style.left=Math.random()*85+'%';
+  b.onpointerdown=()=>{pops++;tone(500+Math.random()*600,0,.09,'sine');document.getElementById('pc').textContent=pops;b.textContent='💥';b.classList.add('boom');setTimeout(()=>b.remove(),250)};
+  b.onanimationend=()=>b.remove();a.append(b)},550);
+ return `<div class="box"><div class="okmark">✓</div><b id="tip">${tips[0]}</b><div id="who"></div><div>Yorilgan: <b id="pc">${pops}</b></div><div id="fun"></div></div>`}
 async function tick(){
  clearTimeout(tick.t);
  try{const s=await rpc('live_state',{p_code:code,p_token:token,p_have:qc.i});
   if(s?.q){qc={i:s.phase=='q'?s.idx:-1,q:s.q}}else if(s&&s.phase=='q'&&qc.i==s.idx)s.q=qc.q;
   if(!s){if(!host){localStorage.removeItem('zl_'+code);code=null;return student()}m.innerHTML='<div class="box">O‘yin topilmadi.</div>';return}
   draw(s);
+  const who=document.getElementById('who');if(who)who.textContent=`${s.answered}/${s.players} o‘quvchi javob berdi`;
   if(s.top.some(p=>AV[p.name]===undefined)||(s.me&&AV[s.me.name]===undefined)){AV=await rpc('live_avatars',{p_code:code,p_token:token}).catch(()=>AV);paintAv()}
   if(!host&&s.phase=='q'&&s.left<=2&&s.me&&!s.me.sent){const t=s.q?.t;
    if(t=='memory'&&mem.got.length)await submit_(s,flat());
    if(t=='puzzle'&&sel.some(v=>v!=null))await submit_(s,sel.map(v=>v??-1))}
   if(host&&s.phase=='q'&&s.wait<0&&(s.left<=0||(s.players&&s.answered>=s.players)))await next(s);
   autoBtn.hidden=!host||s.phase=='end';
-  if(host&&auto&&s.phase=='result'){due=due||Date.now()+7000;const b=document.getElementById('nx'),left=Math.ceil((due-Date.now())/1000);
+  if(host&&auto&&s.phase=='result'){due=due||Date.now()+pause*1000;const b=document.getElementById('nx'),left=Math.ceil((due-Date.now())/1000);
    if(b)b.textContent=`Avtomatik davom etadi: ${Math.max(0,left)}`;if(left<=0){due=0;await next(s)}}else due=0;
   if(s.phase=='end')return;
  }catch(e){console.warn(e)}
- tick.t=setTimeout(tick,1200);
+ tick.t=setTimeout(tick,host?600:900);
 }
 async function next(s){if(busy)return;busy=true;try{await rpc('live_next',{p_code:code,p_phase:s.phase,p_idx:s.idx})}catch(e){fail(e)}busy=false}
 function draw(s){
@@ -316,8 +330,8 @@ function render(s,st){
   h+=`<div class="box"><h3>Savollar bo‘yicha to‘g‘ri javoblar</h3>${(s.stats||[]).map((n,i)=>`<div class="row"><span>${i+1}-savol</span><b>${s.players?Math.round(n*100/s.players):0}%</b></div>`).join('')}</div>`+(host?`<button class="go" onclick="location.href=location.pathname+'?host=1'">Yangi o‘yin</button>`:'')+'</div>'}
  else{
   h=head+(q&&!(q.t=='fill'&&st!='w'&&!(st=='a'&&me?.sent))?`<div class="box">${clean(q.q)}</div>`:'')+(st!='result'?'<div class="big" id="tm"></div>':'');
-  if(st=='a'&&q?.t){h+=me?.sent?'<div class="box">✅ Javob qabul qilindi. Kuting…</div>':typed(q,s)}
-  else if(st=='a'&&q){h+=me?.sent?'<div class="box">✅ Javob qabul qilindi. Kuting…</div>':(q.m?'<div>Bir nechta javobni belgilang</div>':'')+opts(q,s)+(q.m&&!host?'<button class="go" id="send">Yuborish</button>':'')}
+  if(st=='a'&&q?.t){h+=me?.sent?waitBox():typed(q,s)}
+  else if(st=='a'&&q){h+=me?.sent?waitBox():(q.m?'<div>Bir nechta javobni belgilang</div>':'')+opts(q,s)+(q.m&&!host?'<button class="go" id="send">Yuborish</button>':'')}
   if(st=='result'){h+=q.t?typed(q,s):opts(q,s);
    if(me)h+=card(me);
    h+=`<h3>Peshqadamlar</h3><div class="board">${list(s.top.slice(0,5))}</div>`+(host?`<button class="go" id="nx">${s.idx+1<s.total?'Keyingi savol ▶':'Natijalar 🏆'}</button>`:'')}
