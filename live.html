@@ -36,6 +36,24 @@ button{cursor:pointer}.go{background:linear-gradient(#f8e08f,#d3a83a);color:#2b1
 .pool button{background:#1b4263}
 .mem{margin-top:12px;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.mem button{margin:0;padding:4px;min-height:74px;font-size:14px;overflow:hidden;overflow-wrap:anywhere}.mem button.up{background:#1766c2}.mem button.got{background:#23803a}.mem img{max-width:100%;max-height:66px}
 .pz{display:grid;gap:2px;margin:8px auto;background-size:100% 100%;max-width:min(100%,56vh)}.pz button{margin:0;padding:0;border-radius:3px;background-repeat:no-repeat;width:100%}.tray{grid-template-columns:repeat(5,1fr)!important}.pz .on{border:3px solid #ffe08a}
+.go:disabled{opacity:.4}
+[data-drag]{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}[data-drag] img{pointer-events:none;max-width:100%}
+.text{line-height:2.7;font-size:19px}.text .gap{display:inline-block;min-width:86px;min-height:40px;margin:0 3px;padding:4px 12px;line-height:1.3;vertical-align:middle;border:2px dashed #7cc7ff;color:#7cc7ff}
+.text .gap.full{border-style:solid;color:#fff;background:#1766c2;animation:pop .3s}.text .gap.good{background:#23803a}.text .gap.bad{background:#a92a3e}
+#typed .next{box-shadow:0 0 0 3px #ffe08a88}#typed .over{box-shadow:0 0 0 4px #ffe08a;transform:scale(1.06)}.pool button.on{border-color:#ffe08a}
+.board2{display:grid;position:relative;margin:8px auto;background:#ffffff0d;border:2px solid #3a6a86;border-radius:6px}.ghostimg{position:absolute;inset:0;width:100%;height:100%;max-height:none!important;opacity:.2;pointer-events:none}
+.board2 button,.tray2 button,.fly{position:relative;margin:0;padding:0;border:0;border-radius:0;background:none;min-width:0}.board2 button{box-shadow:inset 0 0 0 1px #ffffff22;touch-action:none}
+.board2 svg,.tray2 svg,.fly svg{position:absolute;left:-24%;width:148%;top:50%;transform:translateY(-50%);pointer-events:none;filter:drop-shadow(0 3px 4px #000a)}
+.tray2{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;padding:20px;max-width:420px;margin:auto}.tray2 .on svg{filter:drop-shadow(0 0 7px #ffe08a)}
+.fly{position:fixed;transform:translate(-50%,-50%) scale(1.15);pointer-events:none;z-index:20;opacity:.95}div.fly,button.fly:not(:has(svg)){background:#1766c2;border-radius:12px}
+.jrow{display:flex;align-items:stretch;gap:22px;margin:9px 0;transition:gap .25s cubic-bezier(.3,1.8,.5,1)}.enter .jrow{animation:in .45s both}.jrow.joined{gap:0}
+.jl{position:relative;flex:1;min-width:0;display:flex;align-items:center;justify-content:center;padding:8px 18px 8px 8px;min-height:60px;border-radius:14px 0 0 14px;background:hsl(var(--h) 62% 40%);overflow-wrap:anywhere}
+.jl:after{content:'';position:absolute;right:-12px;top:50%;width:24px;height:24px;margin-top:-12px;border-radius:50%;background:inherit;z-index:2}.jl img{max-width:100%;max-height:90px}
+#typed button.jr,.fly.jr{-webkit-mask:radial-gradient(circle 13px at 0 50%,#0000 96%,#000);mask:radial-gradient(circle 13px at 0 50%,#0000 96%,#000);border:0;border-radius:0 14px 14px 0;padding:8px 10px 8px 20px;min-height:60px;overflow-wrap:anywhere}
+.jrow button.jr{flex:1;min-width:0;margin:0;background:#ffffff1f}.jrow button.jr.full{background:hsl(var(--h) 62% 48%)}.pool button.jr,div.fly.jr,button.fly.jr{background:linear-gradient(#35668c,#234866)}
+#typed .jrow button.next{filter:brightness(1.8)}#typed .jrow button.over{box-shadow:none;filter:brightness(2.2)}#typed .pool button.jr.on{filter:brightness(1.6)}
+.snap{animation:snap .45s!important}@keyframes snap{35%{transform:scale(1.07);filter:brightness(1.7)}65%{transform:scale(.97)}}
+#typed .jrow button.good{background:#23803a;animation:pop .6s}#typed .jrow button.bad{background:#a92a3e;animation:shake .5s}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media(max-width:480px){.opts{grid-template-columns:1fr}}
 </style></head><body><main id="m"></main><button id="snd" aria-label="Ovoz">🔊</button><button id="auto" hidden></button>
@@ -122,14 +140,6 @@ function memView(q,s){
  return `<div id="typed" class="mem">${q.o.map((o,i)=>{const got=mem.got.includes(i)||s.correct,up=mem.up.includes(i);
   return `<button data-m="${i}" class="${got?'got':up?'up':''}">${got||up?(s.correct?`<small>${q.g[i]+1}</small><br>`:'')+clean(o):'❓'}</button>`}).join('')}</div>`;
 }
-function piece(q,i){return `background-image:url(${q.img});background-size:${q.C*100}% ${q.R*100}%;background-position:${q.C>1?i%q.C/(q.C-1)*100:0}% ${q.R>1?Math.floor(i/q.C)/(q.R-1)*100:0}%;aspect-ratio:${q.r*q.R/q.C}`}
-function pzView(q,s){
- const n=q.C*q.R;if(sel.length!=n)sel=Array(n).fill(null);
- if(s.correct)return `<img src="${esc(q.img)}" alt="pazl">`;
- if(ord.length!=n)ord=mix([...Array(n).keys()]);
- return `<div id="typed"><div class="pz" style="grid-template-columns:repeat(${q.C},1fr);${q.ghost?`background-image:linear-gradient(#071523cc,#071523cc),url(${q.img})`:''}">${sel.map((v,k)=>`<button data-k="${k}" style="${v!=null?piece(q,v):`aspect-ratio:${q.r*q.R/q.C};background:#ffffff14`}"></button>`).join('')}</div>
- <div class="pz tray">${ord.filter(i=>!sel.includes(i)).map(i=>`<button data-i="${i}" class="${active===i?'on':''}" style="${piece(q,i)}" aria-label="bo‘lak"></button>`).join('')}</div>${host||!s.me||s.me.sent?'':'<button class="go" id="send">Yuborish</button>'}</div>`;
-}
 const flat=()=>[mem.miss,...mem.got];
 function bindGame(q,s){
  const box=document.getElementById('typed'),paint=()=>{box.outerHTML=typed(q,s);bind(q,s);math()};
@@ -137,9 +147,6 @@ function bindGame(q,s){
   mem.up.push(i);tone(740,0,.07);paint();if(mem.up.length<2)return;const [a,c]=mem.up,idx=s.idx,state=mem;
   setTimeout(()=>{if(state!==mem)return;if(q.g[a]==q.g[c]){mem.got.push(a,c);tune([660,990],.07,.1)}else mem.miss++;mem.up=[];
    const el=document.getElementById('typed');if(el){el.outerHTML=typed(q,s);bind(q,s);math()}if(mem.got.length==q.o.length)submit(s,flat())},800)});
- box.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{active=+b.dataset.i;paint()});
- box.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=+b.dataset.k;if(active!=null){sel[k]=active;active=null;tone(740,0,.07)}else sel[k]=null;paint()});
- const go=box.querySelector('#send');if(go)go.onclick=()=>submit(s,sel.map(v=>v??-1));
 }
 function convert(x){
  const z=/data-zqm="([^"]*)"/.exec(x.question||'');
@@ -152,26 +159,65 @@ function convert(x){
  if(d.k=='fill'){const a=[],q=String(d.q||'').replace(/\[\[([^\[\]]{1,60}?)\]\]/g,(_,w)=>{a.push(w.trim());return ` <b>___(${a.length})</b> `});
   if(a.length&&a.length<=12)return slots('fill',q,a.map((w,i)=>`(${i+1})`),a,d.d||[])}
 }
+// pazl bo'lagi: rasm "tishli" shakl bo'yicha qirqiladi
+function piece(q,i,id){
+ const C=q.C,R=q.R,H=100*C/(q.r*R),c=i%C,r=i/C|0,v=(y,x)=>(x+y)%2?1:-1;
+ const edge=(x,y,X,Y,s)=>{const dx=X-x,dy=Y-y,p=(t,o)=>`${x+dx*t+dy*o*s},${y+dy*t-dx*o*s}`;
+  return s?`L${p(.36,0)}C${p(.46,.02)} ${p(.28,.2)} ${p(.5,.2)}C${p(.72,.2)} ${p(.54,.02)} ${p(.64,0)}L${X},${Y}`:`L${X},${Y}`};
+ const d='M0,0'+edge(0,0,100,0,r?-v(r-1,c):0)+edge(100,0,100,H,c<C-1?v(r,c+1):0)+edge(100,H,0,H,r<R-1?v(r,c):0)+edge(0,H,0,0,c?-v(r,c):0)+'Z';
+ return `<svg viewBox="-24 -24 148 ${H+48}"><clipPath id="${id}"><path d="${d}"/></clipPath><image href="${esc(q.img)}" x="${-c*100}" y="${-r*H}" width="${C*100}" height="${R*H}" preserveAspectRatio="none" clip-path="url(#${id})"/><path d="${d}" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.5"/></svg>`;
+}
+function pzView(q,s){
+ const n=q.C*q.R,H=q.r*q.R/q.C;if(sel.length!=n)sel=Array(n).fill(null);
+ if(s.correct)return `<img src="${esc(q.img)}" alt="pazl">`;
+ if(ord.length!=n)ord=mix([...Array(n).keys()]);
+ return `<div id="typed"><div>Joylandi: <b>${sel.filter(v=>v!=null).length}/${n}</b></div><div class="board2" style="grid-template-columns:repeat(${q.C},1fr);max-width:min(100%,${52*q.r}vh)">${q.ghost?`<img class="ghostimg" src="${esc(q.img)}" alt="">`:''}${sel.map((v,k)=>`<button data-k="${k}" ${v!=null?`data-drag="${v}" data-from="${k}"`:''} style="aspect-ratio:${H}">${v!=null?piece(q,v,'b'+k):''}</button>`).join('')}</div>
+ <div class="tray2">${ord.filter(i=>!sel.includes(i)).map(i=>`<button data-drag="${i}" class="${active===i?'on':''}" style="aspect-ratio:${H}" aria-label="bo‘lak">${piece(q,i,'t'+i)}</button>`).join('')}</div>${host||!s.me||s.me.sent?'':'<button class="go" id="send">Yuborish</button>'}</div>`;
+}
 function typed(q,s){
  if(q.t=='memory')return memView(q,s);if(q.t=='puzzle')return pzView(q,s);
- const n=q.c?.length||q.l.length,me=s.me;
- if(sel.length!=n)sel=Array(n).fill(null);
- const open_=s.phase=='q'&&me&&!me.sent,show=s.correct;
- let h=q.l.map((l,k)=>{const v=show?s.correct[k]:sel[k];let cls=v!=null?'full':'';
-  if(show&&me)cls=sel[k]!=null&&q.o[sel[k]]===q.o[v]?'good':'bad';
-  return `<div class="slot"><span>${clean(l)}</span><button data-k="${k}" class="${cls}">${v!=null?clean(q.o[v]):'…'}</button></div>`}).join('');
- if(!show)h+=`<div class="pool">${(ord.length==q.o.length?ord:ord=mix(q.o.map((_,i)=>i))).filter(i=>!sel.includes(i)).map(i=>`<button data-i="${i}">${clean(q.o[i])}</button>`).join('')}</div>`;
- if(open_)h+=`<button class="go" id="send" ${sel.includes(null)?'disabled':''}>Yuborish</button>`;
+ const n=q.c?.length||q.l.length,me=s.me,show=s.correct;if(sel.length!=n)sel=Array(n).fill(null);
+ const slot=(k,extra='',shape='')=>{const v=show?show[k]:sel[k];let cls=extra+(v!=null?' full':'')+(active===null&&!show&&sel.indexOf(null)===k?' next':'');
+  if(show&&me)cls+=sel[k]!=null&&q.o[sel[k]]===q.o[show[k]]?' good':' bad';
+  return `<button data-k="${k}" ${v!=null&&!show?`data-drag="${v}" data-from="${k}"`:''} class="${cls}${shape}">${v!=null?clean(q.o[v]):extra?k+1:'…'}</button>`};
+ let h=q.t=='fill'?`<div class="box text">${clean(q.q).replace(/<b>___\((\d+)\)<\/b>/g,(_,k)=>slot(k-1,'gap'))}</div>`
+  :q.l.map((l,k)=>{const f=(show?show[k]:sel[k])!=null;return q.t=='match'
+   ?`<div class="jrow ${f?'joined':''} ${landed===k?'snap':''}" style="--h:${(k*67+195)%360};animation-delay:${k*.08}s"><div class="jl"><span>${clean(l)}</span></div>${slot(k,'',' jr')}</div>`
+   :`<div class="slot"><span>${clean(l)}</span>${slot(k)}</div>`}).join('');
+ if(!show){if(ord.length!=q.o.length)ord=mix(q.o.map((_,i)=>i));
+  h+=`<div class="pool">${ord.filter(i=>!sel.includes(i)).map(i=>`<button data-drag="${i}" class="${active===i?'on':''}${q.t=='match'?' jr':''}">${clean(q.o[i])}</button>`).join('')}</div>`;
+  if(me&&!me.sent)h+=`<button class="go" id="send" ${sel.includes(null)?'disabled':''}>Yuborish</button>`}
  return `<div id="typed">${h}</div>`;
 }
-let ord=[],active=null;
+let ord=[],active=null,landed=null;
+// sudrab qo'yish (barmoq va sichqoncha); bosish bilan ham ishlaydi
+function place(i,from,to){
+ if(to==null){if(from!=null){sel[from]=null;tone(300,0,.14,'sine')}return}
+ landed=to;setTimeout(()=>landed=null,500);
+ const old=sel[to];sel[to]=i;if(from!=null&&from!==to)sel[from]=old;tone(170,0,.08,'square',.1);tune([784,1175],.07,.14);navigator.vibrate?.(25);
+}
 function bind(q,s){
  const box=document.getElementById('typed');if(!box||host||s.me.sent)return;
- if(q.t=='memory'||q.t=='puzzle')return bindGame(q,s);
- const paint=()=>{box.outerHTML=typed(q,s);bind(q,s);math()};
- box.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const k=active??sel.indexOf(null);if(k<0)return;sel[k]=+b.dataset.i;active=null;tone(740,0,.07);paint()});
- box.querySelectorAll('[data-k]').forEach(b=>{const k=+b.dataset.k;if(active===k)b.classList.add('on');b.onclick=()=>{if(sel[k]!=null){sel[k]=null;active=k}else active=k;paint()}});
- const go=box.querySelector('#send');if(go)go.onclick=async()=>{tune([660,990],.07,.1);try{await rpc('live_answer',{p_token:token,p_idx:s.idx,p_choice:sel});tick()}catch(e){fail(e)}};
+ if(q.t=='memory')return bindGame(q,s);
+ const paint=()=>{const el=document.getElementById('typed');if(el){el.outerHTML=typed(q,s);bind(q,s);math()}};
+ box.onpointerdown=e=>{
+  const src=e.target.closest('[data-drag]'),slot=e.target.closest('[data-k]');if(!src&&!slot)return;e.preventDefault();
+  const i=src?+src.dataset.drag:null,from=src?.dataset.from!=null?+src.dataset.from:null,x=e.clientX,y=e.clientY;let fly=null,over=null;
+  const under=ev=>document.elementFromPoint(ev.clientX,ev.clientY)?.closest('#typed [data-k]');
+  const move=ev=>{if(i==null)return;if(!fly){if(Math.hypot(ev.clientX-x,ev.clientY-y)<7)return;
+     const b=src.getBoundingClientRect();fly=src.cloneNode(true);fly.className='fly'+(q.t=='match'?' jr':'');tone(520,0,.06,'sine');fly.style.width=b.width+'px';fly.style.height=b.height+'px';document.body.append(fly);src.style.opacity=.25}
+    fly.style.left=ev.clientX+'px';fly.style.top=ev.clientY+'px';over?.classList.remove('over');over=under(ev);over?.classList.add('over')};
+  const end=ev=>{removeEventListener('pointermove',move);removeEventListener('pointerup',end);removeEventListener('pointercancel',end);
+   const dragged=!!fly;fly?.remove();if(ev.type=='pointercancel')return paint();
+   if(dragged){const t=under(ev);place(i,from,t?+t.dataset.k:null);active=null}
+   else if(slot){const k=+slot.dataset.k;if(active!=null){place(active,null,k);active=null}else if(sel[k]!=null)sel[k]=null}
+   else if(active===i)active=null;
+   else if(q.t=='puzzle')active=i;
+   else{const k=sel.indexOf(null);if(k>=0)place(i,null,k)}
+   paint()};
+  addEventListener('pointermove',move);addEventListener('pointerup',end);addEventListener('pointercancel',end);
+ };
+ const go=box.querySelector('#send');if(go)go.onclick=()=>{tune([660,990],.07,.1);submit(s,sel.map(v=>v??-1))};
 }
 async function teacher(){
  host=true;
@@ -233,7 +279,7 @@ function render(s,st){
   if(me)h+=`<div class="box">Siz: <b>${me.rank}-o‘rin</b>, ${me.score} ball</div>`;
   h+=`<div class="box"><h3>Savollar bo‘yicha to‘g‘ri javoblar</h3>${(s.stats||[]).map((n,i)=>`<div class="row"><span>${i+1}-savol</span><b>${s.players?Math.round(n*100/s.players):0}%</b></div>`).join('')}</div>`+(host?`<button class="go" onclick="location.href=location.pathname+'?host=1'">Yangi o‘yin</button>`:'')}
  else{
-  h=head+(q?`<div class="box">${clean(q.q)}</div>`:'')+(st!='result'?'<div class="big" id="tm"></div>':'');
+  h=head+(q&&!(q.t=='fill'&&st!='w'&&!(st=='a'&&me?.sent))?`<div class="box">${clean(q.q)}</div>`:'')+(st!='result'?'<div class="big" id="tm"></div>':'');
   if(st=='a'&&q?.t){h+=me?.sent?'<div class="box">✅ Javob qabul qilindi. Kuting…</div>':typed(q,s)}
   else if(st=='a'&&q){h+=me?.sent?'<div class="box">✅ Javob qabul qilindi. Kuting…</div>':(q.m?'<div>Bir nechta javobni belgilang</div>':'')+opts(q,s)+(q.m&&!host?'<button class="go" id="send">Yuborish</button>':'')}
   if(st=='result'){h+=q.t?typed(q,s):opts(q,s);
