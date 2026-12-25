@@ -34,6 +34,8 @@ button{cursor:pointer}.go{background:linear-gradient(#f8e08f,#d3a83a);color:#2b1
 .slot{display:flex;gap:8px;align-items:center;margin:6px 0;text-align:left}.slot>span{flex:1;min-width:0;overflow-wrap:anywhere}.slot button{flex:1;min-height:52px;margin:0;border-style:dashed}
 .slot button.on{border:3px solid #ffe08a}.slot button.full{border-style:solid;background:#1766c2}.slot button.good{background:#23803a}.slot button.bad{background:#a92a3e}
 .pool button{background:#1b4263}
+.mem{margin-top:12px;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.mem button{margin:0;padding:4px;min-height:74px;font-size:14px;overflow:hidden;overflow-wrap:anywhere}.mem button.up{background:#1766c2}.mem button.got{background:#23803a}.mem img{max-width:100%;max-height:66px}
+.pz{display:grid;gap:2px;margin:8px auto;background-size:100% 100%;max-width:min(100%,56vh)}.pz button{margin:0;padding:0;border-radius:3px;background-repeat:no-repeat;width:100%}.tray{grid-template-columns:repeat(5,1fr)!important}.pz .on{border:3px solid #ffe08a}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media(max-width:480px){.opts{grid-template-columns:1fr}}
 </style></head><body><main id="m"></main><button id="snd" aria-label="Ovoz">🔊</button><button id="auto" hidden></button>
@@ -102,6 +104,43 @@ autoBtn.onclick=()=>{auto=!auto;due=0;localStorage.setItem('zl_auto',auto?1:0);a
 const mix=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 function slots(t,q,l,ans,extra=[]){const all=mix([...ans.map((v,i)=>[v,i]),...extra.map(v=>[v,-1])]);
  return{t,q,l,o:all.map(x=>x[0]),c:ans.map((v,i)=>all.findIndex(x=>x[1]==i))}}
+// pazl rasmi telefon uchun kichraytiriladi
+const shrink=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{const k=Math.min(1,600/Math.max(i.width,i.height)),c=document.createElement('canvas');
+ c.width=i.width*k;c.height=i.height*k;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);ok({img:c.toDataURL('image/jpeg',.7),r:i.width/i.height})};i.onerror=no;i.src=src});
+async function games(x){
+ const z=/data-zqm="([^"]*)"/.exec(x.question||'');let d;try{d=JSON.parse(decodeURIComponent(z[1]))}catch(e){return convert(x)}
+ if(d.k=='memory'){const p=(d.p||[]).filter(r=>r[0]&&r[1]).slice(0,8);if(p.length<2)return;
+  const cards=mix(p.flatMap((r,i)=>[[r[0],i],[r[1],i]]));
+  return{t:'memory',q:'🃏 '+(d.t||'Juftlarni toping'),o:cards.map(v=>v[0]),g:cards.map(v=>v[1]),c:cards.map(v=>v[1])}}
+ if(d.k=='puzzle'){const C=+d.c,R=+d.r;if(!d.i||!(C*R>1&&C*R<=36))return;
+  try{const s=await shrink(d.i);return{t:'puzzle',q:'🧩 '+(d.t||'Pazlni tering'),...s,C,R,ghost:d.m=='ghost',c:[...Array(C*R).keys()]}}catch(e){return}}
+ return convert(x);
+}
+let mem={up:[],got:[],miss:0};
+const submit=async(s,choice)=>{try{await rpc('live_answer',{p_token:token,p_idx:s.idx,p_choice:choice});tick()}catch(e){fail(e)}};
+function memView(q,s){
+ return `<div id="typed" class="mem">${q.o.map((o,i)=>{const got=mem.got.includes(i)||s.correct,up=mem.up.includes(i);
+  return `<button data-m="${i}" class="${got?'got':up?'up':''}">${got||up?(s.correct?`<small>${q.g[i]+1}</small><br>`:'')+clean(o):'❓'}</button>`}).join('')}</div>`;
+}
+function piece(q,i){return `background-image:url(${q.img});background-size:${q.C*100}% ${q.R*100}%;background-position:${q.C>1?i%q.C/(q.C-1)*100:0}% ${q.R>1?Math.floor(i/q.C)/(q.R-1)*100:0}%;aspect-ratio:${q.r*q.R/q.C}`}
+function pzView(q,s){
+ const n=q.C*q.R;if(sel.length!=n)sel=Array(n).fill(null);
+ if(s.correct)return `<img src="${esc(q.img)}" alt="pazl">`;
+ if(ord.length!=n)ord=mix([...Array(n).keys()]);
+ return `<div id="typed"><div class="pz" style="grid-template-columns:repeat(${q.C},1fr);${q.ghost?`background-image:linear-gradient(#071523cc,#071523cc),url(${q.img})`:''}">${sel.map((v,k)=>`<button data-k="${k}" style="${v!=null?piece(q,v):`aspect-ratio:${q.r*q.R/q.C};background:#ffffff14`}"></button>`).join('')}</div>
+ <div class="pz tray">${ord.filter(i=>!sel.includes(i)).map(i=>`<button data-i="${i}" class="${active===i?'on':''}" style="${piece(q,i)}" aria-label="bo‘lak"></button>`).join('')}</div>${host||!s.me||s.me.sent?'':'<button class="go" id="send">Yuborish</button>'}</div>`;
+}
+const flat=()=>[mem.miss,...mem.got];
+function bindGame(q,s){
+ const box=document.getElementById('typed'),paint=()=>{box.outerHTML=typed(q,s);bind(q,s);math()};
+ box.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const i=+b.dataset.m;if(mem.up.length>1||mem.up.includes(i)||mem.got.includes(i))return;
+  mem.up.push(i);tone(740,0,.07);paint();if(mem.up.length<2)return;const [a,c]=mem.up,idx=s.idx,state=mem;
+  setTimeout(()=>{if(state!==mem)return;if(q.g[a]==q.g[c]){mem.got.push(a,c);tune([660,990],.07,.1)}else mem.miss++;mem.up=[];
+   const el=document.getElementById('typed');if(el){el.outerHTML=typed(q,s);bind(q,s);math()}if(mem.got.length==q.o.length)submit(s,flat())},800)});
+ box.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{active=+b.dataset.i;paint()});
+ box.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=+b.dataset.k;if(active!=null){sel[k]=active;active=null;tone(740,0,.07)}else sel[k]=null;paint()});
+ const go=box.querySelector('#send');if(go)go.onclick=()=>submit(s,sel.map(v=>v??-1));
+}
 function convert(x){
  const z=/data-zqm="([^"]*)"/.exec(x.question||'');
  if(!z){if(/class="zq[a-z]-data"/.test(x.question)||!(x.options?.length>1))return;
@@ -114,6 +153,7 @@ function convert(x){
   if(a.length&&a.length<=12)return slots('fill',q,a.map((w,i)=>`(${i+1})`),a,d.d||[])}
 }
 function typed(q,s){
+ if(q.t=='memory')return memView(q,s);if(q.t=='puzzle')return pzView(q,s);
  const n=q.c?.length||q.l.length,me=s.me;
  if(sel.length!=n)sel=Array(n).fill(null);
  const open_=s.phase=='q'&&me&&!me.sent,show=s.correct;
@@ -127,6 +167,7 @@ function typed(q,s){
 let ord=[],active=null;
 function bind(q,s){
  const box=document.getElementById('typed');if(!box||host||s.me.sent)return;
+ if(q.t=='memory'||q.t=='puzzle')return bindGame(q,s);
  const paint=()=>{box.outerHTML=typed(q,s);bind(q,s);math()};
  box.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const k=active??sel.indexOf(null);if(k<0)return;sel[k]=+b.dataset.i;active=null;tone(740,0,.07);paint()});
  box.querySelectorAll('[data-k]').forEach(b=>{const k=+b.dataset.k;if(active===k)b.classList.add('on');b.onclick=()=>{if(sel[k]!=null){sel[k]=null;active=k}else active=k;paint()}});
@@ -141,8 +182,8 @@ async function teacher(){
  let qs=[];
  t.onchange=async()=>{const x=tests[t.value];qs=[];ql.innerHTML='';if(!x)return;
   const d=await rpc('lib_get_test',{p_cls:x.c,p_sub:x.s,p_test:x.t});
-  qs=(d.questions||[]).map(convert).filter(Boolean);
-  ql.innerHTML=qs.length?qs.map((q,i)=>`<label><input type="checkbox" checked value="${i}"> ${i+1}. ${esc(new DOMParser().parseFromString(q.q,'text/html').body.textContent.slice(0,90))}</label>`).join(''):'Bu testda mos savol yo‘q (Xotira va Pazl hozircha qo‘llanmaydi).'};
+  qs=(await Promise.all((d.questions||[]).map(games))).filter(Boolean);
+  ql.innerHTML=qs.length?qs.map((q,i)=>`<label><input type="checkbox" checked value="${i}"> ${i+1}. ${esc(new DOMParser().parseFromString(q.q,'text/html').body.textContent.slice(0,90))}</label>`).join(''):'Bu testda mos savol yo‘q (har turdagi savol to‘liq to‘ldirilganini tekshiring).'};
  mk.onclick=async()=>{const p=[...ql.querySelectorAll(':checked')].map(e=>qs[e.value]);if(!p.length)return fail('Savol tanlang');
   try{code=await rpc('live_create',{p_title:tests[t.value].t,p_qs:p,p_secs:+s.value});history.replaceState(0,'','?host='+code);tick()}catch(e){fail(e)}};
 }
@@ -151,11 +192,17 @@ function student(){
  m.innerHTML=`<h1>Zakovat LIVE</h1><div class="box"><input id="c" inputmode="numeric" placeholder="O‘yin kodi" value="${esc(code||'')}"><br><input id="n" placeholder="Ism va familiya" maxlength="30"><br><button class="go" id="j">Qo‘shilish</button></div>`;
  j.onclick=async()=>{try{code=c.value.trim();token=await rpc('live_join',{p_code:code,p_name:n.value});localStorage.setItem('zl_'+code,token);tick()}catch(e){fail(e)}};
 }
+let qc={i:-1};
+const submit_=(s,c)=>rpc('live_answer',{p_token:token,p_idx:s.idx,p_choice:c});
 async function tick(){
  clearTimeout(tick.t);
- try{const s=await rpc('live_state',{p_code:code,p_token:token});
+ try{const s=await rpc('live_state',{p_code:code,p_token:token,p_have:qc.i});
+  if(s?.q){qc={i:s.phase=='q'?s.idx:-1,q:s.q}}else if(s&&s.phase=='q'&&qc.i==s.idx)s.q=qc.q;
   if(!s){if(!host){localStorage.removeItem('zl_'+code);code=null;return student()}m.innerHTML='<div class="box">O‘yin topilmadi.</div>';return}
   draw(s);
+  if(!host&&s.phase=='q'&&s.left<=2&&s.me&&!s.me.sent){const t=s.q?.t;
+   if(t=='memory'&&mem.got.length)await submit_(s,flat());
+   if(t=='puzzle'&&sel.some(v=>v!=null))await submit_(s,sel.map(v=>v??-1))}
   if(host&&s.phase=='q'&&s.wait<0&&(s.left<=0||(s.players&&s.answered>=s.players)))await next(s);
   autoBtn.hidden=!host||s.phase=='end';
   if(host&&auto&&s.phase=='result'){due=due||Date.now()+7000;const b=document.getElementById('nx'),left=Math.ceil((due-Date.now())/1000);
@@ -167,7 +214,7 @@ async function tick(){
 async function next(s){if(busy)return;busy=true;try{await rpc('live_next',{p_code:code,p_phase:s.phase,p_idx:s.idx})}catch(e){fail(e)}busy=false}
 function draw(s){
  const stage=s.phase=='q'?(s.wait>0?'w':'a'):s.phase, k=[stage,s.idx,s.me?.sent,s.phase=='lobby'?s.players:''].join();
- if(k!=key){ if(s.idx+''!=key.split(',')[1]){sel=[];ord=[];active=null;maxLeft=1} key=k; render(s,stage); math() }
+ if(k!=key){ if(s.idx+''!=key.split(',')[1]){sel=[];ord=[];active=null;mem={up:[],got:[],miss:0};maxLeft=1} key=k; render(s,stage); math() }
  if(scene!=stage+s.idx){scene=stage+s.idx;enter(s,stage)}
  const tm=document.getElementById('tm');
  const n=Math.max(0,Math.ceil(stage=='w'?s.wait:s.left));
