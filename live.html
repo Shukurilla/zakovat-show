@@ -34,7 +34,7 @@ button{cursor:pointer}.go{background:linear-gradient(#f8e08f,#d3a83a);color:#2b1
 .slot{display:flex;gap:8px;align-items:center;margin:6px 0;text-align:left}.slot>span{flex:1;min-width:0;overflow-wrap:anywhere}.slot button{flex:1;min-height:52px;margin:0;border-style:dashed}
 .slot button.on{border:3px solid #ffe08a}.slot button.full{border-style:solid;background:#1766c2}.slot button.good{background:#23803a}.slot button.bad{background:#a92a3e}
 .pool button{background:#1b4263}
-.mem{margin-top:12px;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.mem button{margin:0;padding:4px;min-height:74px;font-size:14px;overflow:hidden;overflow-wrap:anywhere}.mem button.up{background:#1766c2}.mem button.got{background:#23803a}.mem img{max-width:100%;max-height:66px}
+.mem{margin-top:12px;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.mem button{margin:0;padding:4px;min-height:74px;font-size:14px;overflow:hidden;overflow-wrap:anywhere}.mem button.up{background:#1766c2}.mem button.got{background:#23803a}.mem img{display:block;margin:auto;width:100%;max-width:110px;aspect-ratio:1;object-fit:contain;background:#fff;border-radius:8px}.slot img,.pool img{max-width:90px;max-height:70px;vertical-align:middle}
 .pz{display:grid;gap:2px;margin:8px auto;background-size:100% 100%;max-width:min(100%,56vh)}.pz button{margin:0;padding:0;border-radius:3px;background-repeat:no-repeat;width:100%}.tray{grid-template-columns:repeat(5,1fr)!important}.pz .on{border:3px solid #ffe08a}
 .go:disabled{opacity:.4}
 [data-drag]{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}[data-drag] img{pointer-events:none;max-width:100%}
@@ -64,6 +64,12 @@ button{cursor:pointer}.go{background:linear-gradient(#f8e08f,#d3a83a);color:#2b1
 .okmark{display:inline-block;width:64px;height:64px;line-height:64px;border-radius:50%;background:#23803a;font-size:38px;margin:4px;animation:zoom .5s,glow 1.4s .5s infinite}
 #fun{position:relative;height:230px;overflow:hidden;touch-action:manipulation}#fun button{position:absolute;bottom:-60px;background:none;border:0;padding:0;margin:0;font-size:40px;animation:up 3.2s linear forwards}
 #fun button.boom{animation-play-state:paused}@keyframes up{to{bottom:100%}}
+.av.big2{animation:bob 1.8s ease-in-out infinite}@keyframes bob{50%{translate:0 -12px;rotate:6deg}}
+button,.file,.chip,select{transition:translate .15s,filter .15s,transform .15s}
+@media(hover:hover){button:not(:disabled):hover,.file:hover,.chip:hover{translate:0 -3px;filter:brightness(1.2) drop-shadow(0 6px 10px #0008);cursor:pointer}#fun button:hover,[data-k]:hover{translate:none}}
+button:not(:disabled):active,.file:active,.chip:active{scale:.94}
+.rip{position:fixed;width:16px;height:16px;margin:-8px;border-radius:50%;border:3px solid #ffe08a;pointer-events:none;z-index:30;animation:rip .5s ease-out forwards}@keyframes rip{to{scale:5;opacity:0}}
+#warm .q{font-size:34px;font-weight:900;color:#ffe08a;margin-bottom:6px}#warm button{min-width:76px;font-size:22px}#warm .yes{background:#23803a;animation:pop .4s}#warm .no{background:#a92a3e;animation:shake .4s}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}#fun{display:none}}
 @media(max-width:480px){.opts{grid-template-columns:1fr}}
 </style></head><body><main id="m"></main><button id="snd" aria-label="Ovoz">🔊</button><button id="auto" hidden></button>
@@ -80,6 +86,9 @@ function clean(h){const d=new DOMParser().parseFromString(String(h??''),'text/ht
  d.body.querySelectorAll('*').forEach(e=>[...e.attributes].forEach(a=>{const n=a.name;
   if(!['src','style','class','colspan','rowspan','alt'].includes(n)||(n=='src'&&!/^(data:image|https:)/.test(a.value)))e.removeAttribute(n)}));
  return d.body.innerHTML}
+// kartochka/bo'lak qiymati rasm manzili bo'lsa, matn emas, rasm chiqadi
+const isImg=v=>/^\s*(data:image\/|https:\/\/\S+\.(png|jpe?g|gif|webp|svg)(\?\S*)?\s*$)/i.test(v);
+const face=v=>isImg(v)?`<img src="${esc(String(v).trim())}" alt="rasm">`:clean(v);
 const math=()=>window.MathJax?.typesetPromise?.([m]);
 async function rpc(f,a){const r=await sb.rpc(f,a);if(r.error)throw r.error;return r.data}
 const fail=e=>alert(e.message||e);
@@ -134,11 +143,12 @@ const mix=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i
 function slots(t,q,l,ans,extra=[]){const all=mix([...ans.map((v,i)=>[v,i]),...extra.map(v=>[v,-1])]);
  return{t,q,l,o:all.map(x=>x[0]),c:ans.map((v,i)=>all.findIndex(x=>x[1]==i))}}
 // pazl rasmi telefon uchun kichraytiriladi
-const shrink=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{const k=Math.min(1,600/Math.max(i.width,i.height)),c=document.createElement('canvas');
+const shrink=(src,max=600)=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{const k=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement('canvas');
  c.width=i.width*k;c.height=i.height*k;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);ok({img:c.toDataURL('image/jpeg',.7),r:i.width/i.height})};i.onerror=no;i.src=src});
 async function games(x){
  const z=/data-zqm="([^"]*)"/.exec(x.question||'');let d;try{d=JSON.parse(decodeURIComponent(z[1]))}catch(e){return convert(x)}
  if(d.k=='memory'){const p=(d.p||[]).filter(r=>r[0]&&r[1]).slice(0,8);if(p.length<2)return;
+  for(const r of p)for(const j of [0,1])if(/^data:image\//.test(r[j]))r[j]=await shrink(r[j],240).then(s=>s.img,()=>r[j]);
   const cards=mix(p.flatMap((r,i)=>[[r[0],i],[r[1],i]]));
   return{t:'memory',q:'🃏 '+(d.t||'Juftlarni toping'),o:cards.map(v=>v[0]),g:cards.map(v=>v[1]),c:cards.map(v=>v[1])}}
  if(d.k=='puzzle'){const C=+d.c,R=+d.r;if(!d.i||!(C*R>1&&C*R<=36))return;
@@ -149,7 +159,7 @@ let mem={up:[],got:[],miss:0};
 const submit=async(s,choice)=>{try{await rpc('live_answer',{p_token:token,p_idx:s.idx,p_choice:choice});tick()}catch(e){fail(e)}};
 function memView(q,s){
  return `<div id="typed" class="mem">${q.o.map((o,i)=>{const got=mem.got.includes(i)||s.correct,up=mem.up.includes(i);
-  return `<button data-m="${i}" class="${got?'got':up?'up':''}">${got||up?(s.correct?`<small>${q.g[i]+1}</small><br>`:'')+clean(o):'❓'}</button>`}).join('')}</div>`;
+  return `<button data-m="${i}" class="${got?'got':up?'up':''}">${got||up?(s.correct?`<small>${q.g[i]+1}</small><br>`:'')+face(o):'❓'}</button>`}).join('')}</div>`;
 }
 const flat=()=>[mem.miss,...mem.got];
 function bindGame(q,s){
@@ -190,13 +200,13 @@ function typed(q,s){
  const n=q.c?.length||q.l.length,me=s.me,show=s.correct;if(sel.length!=n)sel=Array(n).fill(null);
  const slot=(k,extra='',shape='')=>{const v=show?show[k]:sel[k];let cls=extra+(v!=null?' full':'')+(active===null&&!show&&sel.indexOf(null)===k?' next':'');
   if(show&&me)cls+=sel[k]!=null&&q.o[sel[k]]===q.o[show[k]]?' good':' bad';
-  return `<button data-k="${k}" ${v!=null&&!show?`data-drag="${v}" data-from="${k}"`:''} class="${cls}${shape}">${v!=null?clean(q.o[v]):extra?k+1:'…'}</button>`};
+  return `<button data-k="${k}" ${v!=null&&!show?`data-drag="${v}" data-from="${k}"`:''} class="${cls}${shape}">${v!=null?face(q.o[v]):extra?k+1:'…'}</button>`};
  let h=q.t=='fill'?`<div class="box text">${clean(q.q).replace(/<b>___\((\d+)\)<\/b>/g,(_,k)=>slot(k-1,'gap'))}</div>`
   :q.l.map((l,k)=>{const f=(show?show[k]:sel[k])!=null;return q.t=='match'
-   ?`<div class="jrow ${f?'joined':''} ${landed===k?'snap':''}" style="--h:${(k*67+195)%360};animation-delay:${k*.08}s"><div class="jl"><span>${clean(l)}</span></div>${slot(k,'',' jr')}</div>`
-   :`<div class="slot"><span>${clean(l)}</span>${slot(k)}</div>`}).join('');
+   ?`<div class="jrow ${f?'joined':''} ${landed===k?'snap':''}" style="--h:${(k*67+195)%360};animation-delay:${k*.08}s"><div class="jl"><span>${face(l)}</span></div>${slot(k,'',' jr')}</div>`
+   :`<div class="slot"><span>${face(l)}</span>${slot(k)}</div>`}).join('');
  if(!show){if(ord.length!=q.o.length)ord=mix(q.o.map((_,i)=>i));
-  h+=`<div class="pool">${ord.filter(i=>!sel.includes(i)).map(i=>`<button data-drag="${i}" class="${active===i?'on':''}${q.t=='match'?' jr':''}">${clean(q.o[i])}</button>`).join('')}</div>`;
+  h+=`<div class="pool">${ord.filter(i=>!sel.includes(i)).map(i=>`<button data-drag="${i}" class="${active===i?'on':''}${q.t=='match'?' jr':''}">${face(q.o[i])}</button>`).join('')}</div>`;
   if(me&&!me.sent)h+=`<button class="go" id="send" ${sel.includes(null)?'disabled':''}>Yuborish</button>`}
  return `<div id="typed">${h}</div>`;
 }
@@ -288,12 +298,26 @@ function waitBox(){clearInterval(funT);let n=0;
   b.onpointerdown=()=>{pops++;tone(500+Math.random()*600,0,.09,'sine');document.getElementById('pc').textContent=pops;b.textContent='💥';b.classList.add('boom');setTimeout(()=>b.remove(),250)};
   b.onanimationend=()=>b.remove();a.append(b)},550);
  return `<div class="box"><div class="okmark">✓</div><b id="tip">${tips[0]}</b><div id="who"></div><div>Yorilgan: <b id="pc">${pops}</b></div><div id="fun"></div></div>`}
+// barcha tugmalar: ustiga borganda va bosilganda tovush hamda effekt
+const BTN='button,label.file,.chip,select';
+addEventListener('pointerover',e=>{const b=e.target.closest?.(BTN);if(!b||e.pointerType!='mouse'||b.disabled||b.contains(e.relatedTarget)||b.closest('#fun'))return;tone(1250,0,.04,'sine',.03)});
+addEventListener('pointerdown',e=>{const b=e.target.closest?.(BTN);if(!b||b.disabled||b.closest('#fun')||b.dataset.drag!=null)return;
+ tune([520,880],.045,.08,'triangle',.08);const r=document.createElement('i');r.className='rip';r.style.left=e.clientX+'px';r.style.top=e.clientY+'px';document.body.append(r);setTimeout(()=>r.remove(),500)});
+// kutish zali: isinish uchun tezkor hisob (ballga ta'sir qilmaydi)
+let warm=0,best=0;
+function warmUp(){const box=document.getElementById('warm');if(!box)return;
+ const r=n=>1+Math.random()*n|0,mul=Math.random()<.4,a=r(mul?9:40),b=r(mul?9:40),ans=mul?a*b:a+b,set=new Set([ans]);while(set.size<3)set.add(Math.max(1,ans+r(9)-5));
+ box.innerHTML=`<div class="q">${a} ${mul?'×':'+'} ${b} = ?</div>${mix([...set]).map(v=>`<button type="button" data-v="${v}">${v}</button>`).join('')}<div>🔥 ${warm} · Rekord: ${best}</div>`;
+ box.querySelectorAll('button').forEach(x=>x.onclick=()=>{const ok=+x.dataset.v==ans;warm=ok?warm+1:0;best=Math.max(best,warm);
+  box.querySelectorAll('button').forEach(y=>{y.disabled=true;if(+y.dataset.v==ans)y.className='yes'});if(!ok)x.className='no';
+  ok?tune([659,988],.08,.18):tone(180,0,.3,'sawtooth',.07);setTimeout(warmUp,ok?500:1100)})}
 async function tick(){
  clearTimeout(tick.t);
  try{const s=await rpc('live_state',{p_code:code,p_token:token,p_have:qc.i});
   if(s?.q){qc={i:s.phase=='q'?s.idx:-1,q:s.q}}else if(s&&s.phase=='q'&&qc.i==s.idx)s.q=qc.q;
   if(!s){if(!host){localStorage.removeItem('zl_'+code);code=null;return student()}m.innerHTML='<div class="box">O‘yin topilmadi.</div>';return}
   draw(s);
+  const cnt=document.getElementById('cnt');if(cnt)cnt.textContent=s.players;
   const who=document.getElementById('who');if(who)who.textContent=`${s.answered}/${s.players} o‘quvchi javob berdi`;
   if(s.top.some(p=>AV[p.name]===undefined)||(s.me&&AV[s.me.name]===undefined)){AV=await rpc('live_avatars',{p_code:code,p_token:token}).catch(()=>AV);paintAv()}
   if(!host&&s.phase=='q'&&s.left<=2&&s.me&&!s.me.sent){const t=s.q?.t;
@@ -309,7 +333,7 @@ async function tick(){
 }
 async function next(s){if(busy)return;busy=true;try{await rpc('live_next',{p_code:code,p_phase:s.phase,p_idx:s.idx})}catch(e){fail(e)}busy=false}
 function draw(s){
- const stage=s.phase=='q'?(s.wait>0?'w':'a'):s.phase, k=[stage,s.idx,s.me?.sent,s.phase=='lobby'?s.players:''].join();
+ const stage=s.phase=='q'?(s.wait>0?'w':'a'):s.phase, k=[stage,s.idx,s.me?.sent,s.phase=='lobby'&&host?s.players:''].join();
  if(k!=key){ if(s.idx+''!=key.split(',')[1]){sel=[];ord=[];active=null;mem={up:[],got:[],miss:0};maxLeft=1} key=k; render(s,stage); math() }
  if(scene!=stage+s.idx){scene=stage+s.idx;enter(s,stage)}
  const tm=document.getElementById('tm');
@@ -323,7 +347,7 @@ function render(s,st){
  const me=s.me,q=s.q,head=`<div>${s.idx+1}/${s.total}-savol</div>`;let h='';
  if(st=='lobby'){const url=location.origin+location.pathname+'?code='+code;
   h=host?`<h1>${esc(s.title)}</h1><div class="big">${code}</div><div class="box">${esc(url)}<br><button id="cp">Nusxalash</button><button id="tg">Telegramga yuborish</button></div><h3>Qo‘shildi: ${s.players}</h3>${s.top.map(p=>`<span class="chip" data-kick="${esc(p.name)}" title="Chiqarish uchun bosing">${avi(p.name)} ${esc(p.name)}</span>`).join('')}<br><button class="go" id="nx" ${s.players?'':'disabled'}>▶ START</button>`
-  :`${avi(me.name).replace('class="av"','class="av big2"')}<h1>${esc(me.name)}</h1><div class="box">Qo‘shildingiz! O‘qituvchi START bosishini kuting.<br>Qatnashchilar: ${s.players}</div>`}
+  :`${avi(me.name).replace('class="av"','class="av big2"')}<h1>${esc(me.name)}</h1><div class="box">Qo‘shildingiz! O‘qituvchi START bosishini kuting.<br>Qatnashchilar: <b id="cnt">${s.players}</b></div><div class="box"><h3>🧠 Miyani qizdirib oling</h3><div id="warm"></div></div>`}
  else if(st=='end'){
   h=`<h1>🏆 Yakuniy natija</h1>${podium(s.top)}<div class="after"><div class="board">${list(s.top.map(p=>({...p,d:0,end:s.total,me:me?.name})))}</div>`;
   if(me)h+=`<div class="box">Siz: <b>${me.rank}-o‘rin</b>, ${me.score} ball</div>`;
@@ -336,7 +360,7 @@ function render(s,st){
    if(me)h+=card(me);
    h+=`<h3>Peshqadamlar</h3><div class="board">${list(s.top.slice(0,5))}</div>`+(host?`<button class="go" id="nx">${s.idx+1<s.total?'Keyingi savol ▶':'Natijalar 🏆'}</button>`:'')}
  }
- m.innerHTML=h;paintAv();
+ m.innerHTML=h;paintAv();warmUp();
  m.querySelectorAll('[data-kick]').forEach(e=>e.onclick=async()=>{if(confirm(e.dataset.kick+' o‘yindan chiqarilsinmi?')){await rpc('live_kick',{p_code:code,p_name:e.dataset.kick}).catch(fail);tick()}});
  if(st=='result')animate();
  const $=i=>document.getElementById(i);
