@@ -70,9 +70,17 @@ button,.file,.chip,select{transition:translate .15s,filter .15s,transform .15s}
 button:not(:disabled):active,.file:active,.chip:active{scale:.94}
 .rip{position:fixed;width:16px;height:16px;margin:-8px;border-radius:50%;border:3px solid #ffe08a;pointer-events:none;z-index:30;animation:rip .5s ease-out forwards}@keyframes rip{to{scale:5;opacity:0}}
 #warm .q{font-size:34px;font-weight:900;color:#ffe08a;margin-bottom:6px}#warm button{min-width:76px;font-size:22px}#warm .yes{background:#23803a;animation:pop .4s}#warm .no{background:#a92a3e;animation:shake .4s}
+.space{background:#030614}#sky{display:none;position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;
+background:radial-gradient(ellipse at 15% 20%,#4b2a7a66,transparent 55%),radial-gradient(ellipse at 85% 65%,#12608066,transparent 55%),radial-gradient(ellipse at 50% 100%,#6a1f5a44,transparent 60%),#030614}.space #sky{display:block}
+#sky i{position:absolute;left:0;right:0;top:0;height:calc(100% + 400px);background-image:radial-gradient(1.8px 1.8px at 30px 40px,#fff,transparent),radial-gradient(1.8px 1.8px at 180px 260px,#cfe8ff,transparent),radial-gradient(1.8px 1.8px at 320px 130px,#fff,transparent),radial-gradient(2.5px 2.5px at 100px 340px,#ffe9b0,transparent);background-size:400px 400px;animation:drift 90s linear infinite;will-change:transform}
+#sky i:nth-child(2){background-position:130px 70px;opacity:.8;animation-duration:55s}#sky i:nth-child(3){background-position:260px 210px;animation:drift 140s linear infinite,twinkle 3s ease-in-out infinite}
+@keyframes drift{to{transform:translateY(-400px)}}@keyframes twinkle{50%{opacity:.2}}
+#sky b{position:absolute;top:12%;left:100%;width:110px;height:2px;background:linear-gradient(90deg,#fff,transparent);rotate:-25deg;animation:shoot 11s linear infinite}
+@keyframes shoot{0%,85%{transform:translateX(0);opacity:0}87%{opacity:1}100%{transform:translateX(-130vw);opacity:0}}
+.calm #sky i,.calm #sky b{animation-play-state:paused}#bgb{position:fixed;right:64px;bottom:8px;z-index:5}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}#fun{display:none}}
 @media(max-width:480px){.opts{grid-template-columns:1fr}}
-</style></head><body><main id="m"></main><button id="snd" aria-label="Ovoz">🔊</button><button id="auto" hidden></button>
+</style></head><body><div id="sky" aria-hidden="true"><i></i><i></i><i></i><b></b></div><main id="m"></main><button id="bgb" hidden></button><button id="snd" aria-label="Ovoz">🔊</button><button id="auto" hidden></button>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>MathJax={startup:{typeset:false}}</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js" async></script>
@@ -317,6 +325,10 @@ async function tick(){
   if(s?.q){qc={i:s.phase=='q'?s.idx:-1,q:s.q}}else if(s&&s.phase=='q'&&qc.i==s.idx)s.q=qc.q;
   if(!s){if(!host){localStorage.removeItem('zl_'+code);code=null;return student()}m.innerHTML='<div class="box">O‘yin topilmadi.</div>';return}
   draw(s);
+  document.body.classList.toggle('space',!!s.bg);
+  document.body.classList.toggle('calm',s.phase=='q'&&!!s.q?.t); // sudrash paytida fon to'xtaydi
+  const bb=document.getElementById('bgb');bb.hidden=!host||s.bg==null;bb.textContent=s.bg?'🌌 Fon: yoqilgan':'🌌 Fon: o‘chiq';
+  bb.onclick=async()=>{await rpc('live_bg',{p_code:code,p_on:!s.bg}).catch(fail);tick()};
   const cnt=document.getElementById('cnt');if(cnt)cnt.textContent=s.players;
   const who=document.getElementById('who');if(who)who.textContent=`${s.answered}/${s.players} o‘quvchi javob berdi`;
   if(s.top.some(p=>AV[p.name]===undefined)||(s.me&&AV[s.me.name]===undefined)){AV=await rpc('live_avatars',{p_code:code,p_token:token}).catch(()=>AV);paintAv()}
