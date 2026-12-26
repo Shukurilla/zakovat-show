@@ -24647,8 +24647,35 @@ neutralizeOld();
   #leftCard #startTestBtn,#leftCard #adminOpenBtn{padding:7px 14px!important}
 }
 </style>
-<button id="zkLiveBtn" type="button" style="display:none;position:fixed;left:12px;bottom:12px;z-index:9000;padding:10px 16px;border:0;border-radius:999px;background:linear-gradient(#f8e08f,#d3a83a);color:#2b1b00;font:900 14px Arial;cursor:pointer" onclick="window.open('live.html?host=1','_blank')">🔗 Havola olish</button>
-<script>setInterval(function(){document.getElementById('zkLiveBtn').style.display=window.__zkAuthOk&&window.__zkAuthOk()?'block':'none'},1500)</script>
+<style>
+#zkHub{display:none;position:fixed;inset:0;z-index:8000;overflow:auto;padding:64px 16px 24px;box-sizing:border-box;text-align:center;color:#eef7ff;font-family:Arial,sans-serif;background:radial-gradient(ellipse at 20% 10%,#3b2a6e88,transparent 55%),radial-gradient(ellipse at 85% 80%,#0f5f7f77,transparent 55%),#050b18}
+#zkHub h1{margin:0;font:italic 800 clamp(34px,6vw,58px) Georgia,serif;color:#ffe08a}#zkHub p{margin:8px 0 22px;font-size:18px}
+#zkHub .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:22px;max-width:880px;margin:auto}
+#zkHub .card{display:flex;flex-direction:column;align-items:center;gap:10px;padding:28px 20px;border-radius:26px;border:2px solid;color:inherit;font:inherit;cursor:pointer;transition:transform .2s,box-shadow .2s}
+#zkHub .card:hover,#zkHub .card:focus-visible{transform:translateY(-8px)}
+#zkHub .cls{border-color:#f0c75e;background:linear-gradient(160deg,#5a4310,#1c1606)}#zkHub .cls:hover{box-shadow:0 16px 40px #f0c75e55}
+#zkHub .onl{border-color:#7c8cff;background:linear-gradient(160deg,#2b2470,#0c1234)}#zkHub .onl:hover{box-shadow:0 16px 40px #7c8cff66}
+#zkHub .ico{font-size:84px;line-height:1.2}#zkHub .cls .ico{animation:zkSpin 14s linear infinite}#zkHub .onl .ico{animation:zkFloat 3s ease-in-out infinite}
+#zkHub b{font-size:26px}#zkHub small{font-size:15px;opacity:.85;line-height:1.5}#zkHub .go{margin-top:8px;padding:12px 28px;border-radius:99px;font-weight:900;background:#fff;color:#111}
+#zkHub .lib,#zkHomeBtn{border:1px solid #6fa9cc;border-radius:99px;padding:12px 22px;background:#0e2438;color:#fff;font:800 15px Arial;cursor:pointer}#zkHub .lib{margin-top:24px}
+#zkHomeBtn{display:none;position:fixed;left:12px;bottom:12px;z-index:7999}
+@keyframes zkSpin{to{transform:rotate(360deg)}}@keyframes zkFloat{50%{transform:translateY(-10px)}}
+@media(prefers-reduced-motion:reduce){#zkHub *{animation:none!important;transition:none!important}}
+</style>
+<div id="zkHub"><h1>ZAKOVAT SHOW</h1><p>Bugun qanday o‘ynaymiz?</p><div class="cards">
+<button type="button" class="card cls" data-go="class"><span class="ico">🎡</span><b>Sinfda o‘ynash</b><small>Elektron doska, 3D baraban va jamoalar bellashuvi</small><span class="go">▶ Boshlash</span></button>
+<button type="button" class="card onl" data-go="online"><span class="ico">🌐</span><b>Onlayn o‘ynash</b><small>Havola orqali, har kim o‘z telefonidan<br>7 xil savol turi</small><span class="go">🔗 Havola olish</span></button>
+</div><button type="button" class="lib" data-go="tests">📚 Testlar bazasi — ikkala o‘yin uchun</button></div>
+<button type="button" id="zkHomeBtn">🏠 Bosh sahifa</button>
+<script>(function(){
+var hub=document.getElementById('zkHub'),home=document.getElementById('zkHomeBtn'),open=true;
+function draw(){var ok=window.__zkAuthOk&&window.__zkAuthOk();hub.style.display=ok&&open?'block':'none';home.style.display=ok&&!open?'block':'none';}
+hub.onclick=function(e){var b=e.target.closest('[data-go]');if(!b)return;var go=b.getAttribute('data-go');
+ if(go==='online'){location.href='live.html?host=1';return;}
+ open=false;draw();if(go==='tests'){var a=document.getElementById('adminOpenBtn');if(a)a.click();}};
+home.onclick=function(){open=true;draw();};
+setInterval(draw,500);
+})();</script>
 </body>
 
 

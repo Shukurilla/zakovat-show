@@ -253,7 +253,7 @@ async function teacher(){
  if(!(await sb.auth.getSession()).data.session){m.innerHTML='<h1>Zakovat LIVE</h1><div class="box">Avval shu brauzerda platformaga kiring, keyin sahifani yangilang.</div>';return}
  const tests=(await rpc('lib_index')).tests||[];
  m.innerHTML=`<h1>Zakovat LIVE</h1><div class="box"><select id="t"><option value="">Testni tanlang</option>${tests.map((t,i)=>`<option value="${i}">${esc(t.c+' · '+t.s+' · '+t.t)}</option>`).join('')}</select>
- <select id="s">${[15,20,30,60,90].map(v=>`<option value="${v}" ${v==30?'selected':''}>${v} soniya</option>`).join('')}</select><div id="ql"></div><button class="go" id="mk">🔗 Havola olish</button></div>`;
+ <select id="s">${[15,20,30,60,90].map(v=>`<option value="${v}" ${v==30?'selected':''}>${v} soniya</option>`).join('')}</select><div id="ql"></div><button class="go" id="mk">🔗 Havola olish</button><br><a href="index.html" style="color:#9fd4ff">🏠 Bosh sahifa</a></div>`;
  let qs=[];
  t.onchange=async()=>{const x=tests[t.value];qs=[];ql.innerHTML='';if(!x)return;
   const d=await rpc('lib_get_test',{p_cls:x.c,p_sub:x.s,p_test:x.t});
