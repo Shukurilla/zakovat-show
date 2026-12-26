@@ -78,9 +78,16 @@ background:radial-gradient(ellipse at 15% 20%,#4b2a7a66,transparent 55%),radial-
 #sky b{position:absolute;top:12%;left:100%;width:110px;height:2px;background:linear-gradient(90deg,#fff,transparent);rotate:-25deg;animation:shoot 11s linear infinite}
 @keyframes shoot{0%,85%{transform:translateX(0);opacity:0}87%{opacity:1}100%{transform:translateX(-130vw);opacity:0}}
 .calm #sky i,.calm #sky b{animation-play-state:paused}#bgb{position:fixed;right:64px;bottom:8px;z-index:5}
+.home{color:#9fd4ff;float:left}#t{width:100%}#modes button.on,#filters button.on{background:linear-gradient(#f8e08f,#d3a83a);color:#2b1b00}#filters button{padding:7px 12px}
+.qc{display:flex;align-items:center;gap:10px;margin:8px 0;padding:10px;border-radius:16px;background:#0d2236ee;border-left:7px solid var(--c);text-align:left;animation:in .3s both}.qc.off{opacity:.45}.qc button{margin:0;padding:6px 10px}
+.qc>[data-a=on]{width:38px;height:38px;flex:none;background:var(--c)}.qc .txt{flex:1;min-width:0;overflow-wrap:anywhere}.qc small{display:block;color:var(--c);filter:brightness(1.5)}.qc img{width:54px;height:54px;object-fit:cover;border-radius:8px}
+.tm{display:flex;align-items:center;gap:5px;white-space:nowrap}.mv{display:flex;flex-direction:column;gap:3px}.mv button{font-size:11px}
+#bar{position:sticky;bottom:64px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;padding:8px 16px;border-radius:18px;background:#071523f5;border:1px solid #d3a83a}#bar[hidden],#tools[hidden]{display:none}#cards{margin-bottom:10px}
+#more{position:fixed;left:50%;translate:-50% 0;bottom:64px;z-index:6}
+@media(max-width:520px){.qc{flex-wrap:wrap}.qc .txt{flex-basis:70%}.tm{margin-left:48px}.mv{flex-direction:row;margin-left:auto}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}#fun{display:none}}
 @media(max-width:480px){.opts{grid-template-columns:1fr}}
-</style></head><body><div id="sky" aria-hidden="true"><i></i><i></i><i></i><b></b></div><main id="m"></main><button id="bgb" hidden></button><button id="snd" aria-label="Ovoz">🔊</button><button id="auto" hidden></button>
+</style></head><body><div id="sky" aria-hidden="true"><i></i><i></i><i></i><b></b></div><main id="m"></main><button id="bgb" hidden></button><button id="more" class="go" hidden>+15 s</button><button id="snd" aria-label="Ovoz">🔊</button><button id="auto" hidden></button>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>MathJax={startup:{typeset:false}}</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js" async></script>
@@ -248,19 +255,51 @@ function bind(q,s){
  };
  const go=box.querySelector('#send');if(go)go.onclick=()=>{tune([660,990],.07,.1);submit(s,sel.map(v=>v??-1))};
 }
+// ===== O'yin ustaxonasi =====
+const TY={single:['✅','Bir tanlovli','#2f9e62'],multi:['☑️','Ko‘p tanlovli','#1f9aa8'],match:['🧩','Moslik','#8a55d6'],order:['↕','Tartiblang','#d9822b'],fill:['✏️','Bo‘sh joy','#c8507a'],memory:['🃏','Xotira','#3b74d8'],puzzle:['🖼','Pazl','#b8a02a']};
+const kind=q=>q.t||(q.m?'multi':'single');
+const plain=h=>new DOMParser().parseFromString(String(h),'text/html').body.textContent.trim();
+function smart(q,k){const n=q.c.length,len=plain(q.q).length;
+ const v={single:len>200?45:len>100?30:20,multi:len>200?45:len>100?35:25,memory:Math.max(40,n/2*20),puzzle:Math.max(60,n*10)}[kind(q)]??Math.max(30,n*12);
+ return Math.min(600,Math.max(10,Math.round(v*k/5)*5))}
 async function teacher(){
  host=true;
- if(!(await sb.auth.getSession()).data.session){m.innerHTML='<h1>Zakovat LIVE</h1><div class="box">Avval shu brauzerda platformaga kiring, keyin sahifani yangilang.</div>';return}
- const tests=(await rpc('lib_index')).tests||[];
- m.innerHTML=`<h1>Zakovat LIVE</h1><div class="box"><select id="t"><option value="">Testni tanlang</option>${tests.map((t,i)=>`<option value="${i}">${esc(t.c+' · '+t.s+' · '+t.t)}</option>`).join('')}</select>
- <select id="s">${[15,20,30,60,90].map(v=>`<option value="${v}" ${v==30?'selected':''}>${v} soniya</option>`).join('')}</select><div id="ql"></div><button class="go" id="mk">🔗 Havola olish</button><br><a href="index.html" style="color:#9fd4ff">🏠 Bosh sahifa</a></div>`;
- let qs=[];
- t.onchange=async()=>{const x=tests[t.value];qs=[];ql.innerHTML='';if(!x)return;
+ if(!(await sb.auth.getSession()).data.session){m.innerHTML='<h1>Zakovat LIVE</h1><div class="box">Avval shu brauzerda platformaga kiring.<br><a href="index.html" style="color:#9fd4ff">🏠 Bosh sahifa</a></div>';return}
+ const tests=(await rpc('lib_index')).tests||[],$=i=>document.getElementById(i);
+ let list=[],mode=1,filter='',title='';
+ m.innerHTML=`<a href="index.html" class="home">← Bosh sahifa</a><h1>O‘yin ustaxonasi</h1>
+ <select id="t"><option value="">📚 Testni tanlang</option>${tests.map((t,i)=>`<option value="${i}">${esc(t.c+' · '+t.s+' · '+t.t)}</option>`).join('')}</select>
+ <div id="modes">${[['⚡ Tezkor',.75],['⚖️ Oddiy',1],['🐢 Xotirjam',1.5]].map(x=>`<button data-mode="${x[1]}">${x[0]}</button>`).join('')}</div>
+ <div id="tools" hidden><div id="filters"></div><button id="all">☑ Hammasi</button><button id="mixq">🔀 Aralashtirish</button></div>
+ <div id="cards"></div><div id="bar" hidden><b id="sum"></b><button class="go" id="mk">🔗 Havola olish</button></div>`;
+ const time=x=>x.s??smart(x.q,mode),shown=()=>list.filter(x=>!filter||kind(x.q)==filter);
+ function paint(){
+  m.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('on',+b.dataset.mode==mode));
+  $('tools').hidden=$('bar').hidden=!list.length;
+  $('filters').innerHTML=['',...Object.keys(TY)].map(k=>{const n=k?list.filter(x=>kind(x.q)==k).length:list.length;return n?`<button data-f="${k}" class="${filter==k?'on':''}">${k?TY[k][0]:'Hammasi'} ${n}</button>`:''}).join('');
+  $('cards').innerHTML=shown().map(x=>{const i=list.indexOf(x),T=TY[kind(x.q)];return `<div class="qc ${x.on?'':'off'}" data-i="${i}" style="--c:${T[2]}">
+   <button data-a="on" aria-label="tanlash">${x.on?'✔':''}</button><div class="txt"><small>${i+1} · ${T[0]} ${T[1]}</small>${esc(plain(x.q.q).replace(/^[🧩↕🃏]\s*/u,'').slice(0,110))}</div>${x.q.img?`<img src="${esc(x.q.img)}" alt="">`:''}
+   <div class="tm"><button data-a="-">−</button><b>${time(x)} s</b><button data-a="+">+</button></div>
+   <div class="mv"><button data-a="up" aria-label="yuqoriga">▲</button><button data-a="down" aria-label="pastga">▼</button></div></div>`}).join('');
+  const on=list.filter(x=>x.on);$('sum').textContent=`${on.length} savol · ~${Math.ceil(on.reduce((a,x)=>a+time(x)*.7+6,0)/60)} daqiqa`;
+  math();
+ }
+ m.onclick=e=>{const b=e.target.closest('button');if(!b||!$('cards'))return;const d=b.dataset;
+  if(d.mode){mode=+d.mode;list.forEach(x=>delete x.s)}
+  else if(d.f!=null)filter=d.f;
+  else if(b.id=='all'){const v=!shown().every(x=>x.on);shown().forEach(x=>x.on=v)}
+  else if(b.id=='mixq'){list=mix(list);tune([523,659,784],.06,.1)}
+  else if(d.a){const i=+b.closest('.qc').dataset.i,x=list[i];
+   if(d.a=='on')x.on=!x.on;else if(d.a=='+'||d.a=='-')x.s=Math.min(600,Math.max(10,time(x)+(d.a=='+'?5:-5)));
+   else{const v=shown(),o=v[v.indexOf(x)+(d.a=='up'?-1:1)];if(o){const j=list.indexOf(o);[list[i],list[j]]=[list[j],list[i]]}}}
+  else return;
+  paint()};
+ $('t').onchange=async()=>{const x=tests[$('t').value];list=[];filter='';paint();if(!x)return;title=x.t;$('cards').textContent='Yuklanmoqda…';
   const d=await rpc('lib_get_test',{p_cls:x.c,p_sub:x.s,p_test:x.t});
-  qs=(await Promise.all((d.questions||[]).map(games))).filter(Boolean);
-  ql.innerHTML=qs.length?qs.map((q,i)=>`<label><input type="checkbox" checked value="${i}"> ${i+1}. ${esc(new DOMParser().parseFromString(q.q,'text/html').body.textContent.slice(0,90))}</label>`).join(''):'Bu testda mos savol yo‘q (har turdagi savol to‘liq to‘ldirilganini tekshiring).'};
- mk.onclick=async()=>{const p=[...ql.querySelectorAll(':checked')].map(e=>qs[e.value]);if(!p.length)return fail('Savol tanlang');
-  try{code=await rpc('live_create',{p_title:tests[t.value].t,p_qs:p,p_secs:+s.value});history.replaceState(0,'','?host='+code);tick()}catch(e){fail(e)}};
+  list=(await Promise.all((d.questions||[]).map(games))).filter(Boolean).map(q=>({q,on:true}));paint();if(!list.length)$('cards').textContent='Bu testda mos savol yo‘q.'};
+ $('mk').onclick=async()=>{const p=list.filter(x=>x.on).map(x=>({...x.q,s:time(x)}));if(!p.length)return fail('Savol tanlang');
+  try{code=await rpc('live_create',{p_title:title,p_qs:p,p_secs:30});m.onclick=null;history.replaceState(0,'','?host='+code);tick()}catch(e){fail(e)}};
+ paint();
 }
 function student(){
  token=code&&localStorage.getItem('zl_'+code);if(token)return tick();
@@ -325,6 +364,7 @@ async function tick(){
   if(s?.q){qc={i:s.phase=='q'?s.idx:-1,q:s.q}}else if(s&&s.phase=='q'&&qc.i==s.idx)s.q=qc.q;
   if(!s){if(!host){localStorage.removeItem('zl_'+code);code=null;return student()}m.innerHTML='<div class="box">O‘yin topilmadi.</div>';return}
   draw(s);
+  const more=document.getElementById('more');more.hidden=!(host&&s.phase=='q');more.onclick=async()=>{await rpc('live_more',{p_code:code}).catch(fail);maxLeft+=15};
   document.body.classList.toggle('space',!!s.bg);
   document.body.classList.toggle('calm',s.phase=='q'&&!!s.q?.t); // sudrash paytida fon to'xtaydi
   const bb=document.getElementById('bgb');bb.hidden=!host||s.bg==null;bb.textContent=s.bg?'🌌 Fon: yoqilgan':'🌌 Fon: o‘chiq';
