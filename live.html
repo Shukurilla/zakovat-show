@@ -390,24 +390,7 @@ function toast(t){const e=document.createElement('div');e.className='toast';e.te
 // muddat tugagach to'g'ri javoblar
 const review=qs=>`<div class="box"><h3>To‘g‘ri javoblar</h3>${qs.map((q,i)=>`<div class="row"><span>${i+1}. ${clean(q.q)}<br><small>✔ ${q.t=='memory'||q.t=='puzzle'?'—':q.t?q.c.map((c,k)=>face(q.l[k])+' → '+face(q.o[c])).join('; '):q.c.map(c=>face(q.o[c])).join(', ')}</small></span></div>`).join('')}</div>`;
 const LEFT=s=>s<=0?'Tugagan':`⏳ ${s>86400?(s/86400|0)+' kun ':''}${s%86400/3600|0} soat ${s%3600/60|0} daq`;
-function share(title,c){const u=location.origin+location.pathname+'?task='+c;
- m.innerHTML=`<h1>${esc(title)}</h1><div class="box"><div id="tq" style="width:240px;margin:auto;background:#fff;padding:10px;border-radius:14px"></div><div class="url">${esc(u)}</div><button id="c1">📋 Nusxalash</button><button id="c2">✈️ Telegram</button><br><button class="go" id="c3">📋 Mening havolalarim</button></div>`;
- if(window.QRCode)new QRCode(tq,{text:u,width:240,height:240});
- c1.onclick=()=>navigator.clipboard.writeText(u).then(()=>toast('Nusxalandi'));
- c2.onclick=()=>open('https://t.me/share/url?url='+encodeURIComponent(u)+'&text='+encodeURIComponent('Zakovat topshirig‘i: '+title));
- c3.onclick=()=>location.href=location.pathname+'?tasks=1'}
-const ST={open:'🟢 Ochiq',paused:'⏸ To‘xtatilgan',soon:'🕒 Kutilmoqda',closed:'⚪ Tugagan'};
-async function myTasks(){
- m.onclick=null;const d=await call('asg_list'),now=Date.parse(d.server_now);
- m.innerHTML=`<a class="home" href="index.html">← Bosh sahifa</a><h1>Mening havolalarim</h1><a href="?host=1" style="color:#9fd4ff">➕ Yangi topshiriq</a> <small>Hajm: ${(d.bytes/1048576).toFixed(1)} / ${d.mb} MB</small>${d.items.map((t,i)=>`<div class="box" data-i="${i}"><b>${esc(t.title)}</b><div>${ST[t.status]} · ${LEFT((Date.parse(t.closes_at)-now)/1000)} · boshladi ${t.started} · tugatdi ${t.done}</div><button data-a="res">📊 Natijalar</button><button data-a="24">+1 kun</button><button data-a="-24">−1 kun</button><button data-a="${t.status=='paused'?'resume':'pause'}">${t.status=='paused'?'▶ Davom':'⏸ Pauza'}</button><button data-a="end">⏹ Yakunlash</button><button data-a="link">🔗 Havola</button><button data-a="delete">🗑</button><div></div></div>`).join('')||'<div class="box">Hozircha topshiriq yo‘q.</div>'}`;
- m.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{const box=b.closest('[data-i]'),t=d.items[box.dataset.i],a=b.dataset.a;try{
-  if(a=='link')return share(t.title,t.code);
-  if(a=='res'){const r=await call('asg_results',{p_id:t.id}),n=r.rows.length;
-   box.lastElementChild.innerHTML=r.rows.map((x,i)=>`<div class="row"><span>${i+1}. ${esc(x.name)}${x.n>1?' ('+x.n+'-urinish)':''}<br><small>${x.correct}/${r.total} · ${x.seconds} s${x.done?'':' · yechmoqda'}</small></span><b>${x.score}</b></div>`).join('')+(n?'<h3>Savollar bo‘yicha to‘g‘ri</h3>'+[...Array(r.total)].map((_,i)=>`<span class="chip">${i+1}: ${Math.round(r.rows.filter(x=>x.answers[i]?.ok).length*100/n)}%</span>`).join(''):'Hali hech kim yechmagan.');return}
-  if((a=='end'||a=='delete')&&!confirm(a=='end'?'Topshiriq hozir yakunlansinmi?':'Natijalari bilan o‘chirilsinmi?'))return;
-  const p={p_id:t.id,p_action:a};
-  if(a=='24'||a=='-24'){p.p_action='close_at';p.p_at=new Date(Math.max(now,Date.parse(t.closes_at))+a*3600000).toISOString()}
-  await call('asg_manage',p);await myTasks()}catch(e){fail(e)}})}
+function share(){location.href='havolalarim.html'}
 const call=async(f,a)=>{const r=await sb.rpc(f,a);if(r.error)throw r.error;return r.data};
 async function load(t){const d=await call('asg_state',{p_token:t});A=d&&{...d,end:Date.now()+d.seconds_left*1000,token:t};return A}
 // savollar bir marta olinadi, vaqt brauzerda sanaladi (rasmlar qayta yuklanmaydi)
@@ -497,5 +480,5 @@ function render(s,st){
   if($('send'))$('send').onclick=send}
 }
 const opts=(q,s)=>`<div class="opts">${q.o.map((o,i)=>`<button class="${s.correct?(s.correct.includes(i)?'sel':'dim'):''}">${s.correct?.includes(i)?'✔ ':''}${clean(o)}</button>`).join('')}</div>`;
-if(P.get('tasks')){host=true;myTasks().catch(fail)}else if(P.get('host')){host=true;if(P.get('host')!='1'){code=P.get('host');tick()}else teacher().catch(fail)}else student();
+if(P.get('task'))location.replace('topshiriq.html?code='+encodeURIComponent(P.get('task')));else if(P.get('tasks'))location.replace('havolalarim.html');else if(P.get('host')){host=true;if(P.get('host')!='1'){code=P.get('host');tick()}else teacher().catch(fail)}else student();
 </script></body></html>
