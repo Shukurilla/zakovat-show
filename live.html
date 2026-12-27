@@ -85,10 +85,15 @@ background:radial-gradient(ellipse at 15% 20%,#4b2a7a66,transparent 55%),radial-
 #bar{position:sticky;bottom:64px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;padding:8px 16px;border-radius:18px;background:#071523f5;border:1px solid #d3a83a}#bar[hidden],#tools[hidden]{display:none}#cards{margin-bottom:10px}
 #more{position:fixed;left:50%;translate:-50% 0;bottom:64px;z-index:6}
 @media(max-width:520px){.qc{flex-wrap:wrap}.qc .txt{flex-basis:70%}.tm{margin-left:48px}.mv{flex-direction:row;margin-left:auto}}
+.invite{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;align-items:center;margin:10px 0;padding:18px;border-radius:24px;background:#0d2236ee;border:1px solid #d3a83a}
+.qrbox{width:min(250px,70vw)}#qr{display:block;width:100%;margin:0;padding:12px;background:#fff;color:#000;border-radius:18px;border:0;animation:glow 2.4s infinite}#qr canvas,#qr img,.qrimg canvas,.qrimg img{width:100%!important;height:auto!important}
+.how{flex:1;min-width:240px}.url{font-size:13px;opacity:.8;overflow-wrap:anywhere;margin-bottom:6px}
+#qrfull{position:fixed;inset:0;z-index:50;overflow:auto;padding:12px;text-align:center;background:#050d1cfa;animation:in .3s}#qrfull .qrimg{width:min(90vw,58vh);margin:auto;padding:16px;background:#fff;border-radius:22px}#qrfull h2{margin:6px}#qrfull .big{font-size:64px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}#fun{display:none}}
 @media(max-width:480px){.opts{grid-template-columns:1fr}}
 </style></head><body><div id="sky" aria-hidden="true"><i></i><i></i><i></i><b></b></div><main id="m"></main><button id="bgb" hidden></button><button id="more" class="go" hidden>+15 s</button><button id="snd" aria-label="Ovoz">🔊</button><button id="auto" hidden></button>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>MathJax={startup:{typeset:false}}</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js" async></script>
 <script>
@@ -358,12 +363,26 @@ function warmUp(){const box=document.getElementById('warm');if(!box)return;
  box.querySelectorAll('button').forEach(x=>x.onclick=()=>{const ok=+x.dataset.v==ans;warm=ok?warm+1:0;best=Math.max(best,warm);
   box.querySelectorAll('button').forEach(y=>{y.disabled=true;if(+y.dataset.v==ans)y.className='yes'});if(!ok)x.className='no';
   ok?tune([659,988],.08,.18):tone(180,0,.3,'sawtooth',.07);setTimeout(warmUp,ok?500:1100)})}
+// QR-kod: havolaning o'zi kodlanadi
+const gameUrl=()=>location.origin+location.pathname+'?code='+code;
+function drawQr(el){if(!el)return;el.textContent='';if(!window.QRCode){el.textContent='QR yuklanmadi, koddan foydalaning';return}
+ new QRCode(el,{text:gameUrl(),width:600,height:600,colorDark:'#0a1830',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M})}
+function bigQr(){const o=document.createElement('div');o.id='qrfull';o.innerHTML=`<h2>Telefon kamerasi bilan skanerlang</h2><div class="qrimg"></div><div class="big">${code}</div><small>${esc(gameUrl())}</small><br><button type="button">✖ Yopish</button>`;
+ o.querySelector('button').onclick=()=>o.remove();document.body.append(o);drawQr(o.querySelector('.qrimg'))}
+addEventListener('keydown',e=>{if(e.key=='Escape')document.getElementById('qrfull')?.remove()});
+function invite(title){const q=document.querySelector('#qr canvas');if(!q)return fail('QR hali tayyor emas');
+ const c=document.createElement('canvas'),x=c.getContext('2d');c.width=800;c.height=1100;x.fillStyle='#0a1830';x.fillRect(0,0,800,1100);x.textAlign='center';
+ const t=(s,y,f,col)=>{x.font=f;x.fillStyle=col;x.fillText(s,400,y,740)};
+ t('ZAKOVAT LIVE',90,'italic 800 62px Georgia','#ffe08a');t(title,145,'bold 30px Arial','#fff');x.fillStyle='#fff';x.fillRect(80,180,640,640);x.drawImage(q,100,200,600,600);
+ t('Kamera bilan skanerlang va qo‘shiling',875,'bold 30px Arial','#fff');t(code,970,'900 90px Arial','#ffe08a');t(gameUrl(),1040,'24px Arial','#9fd4ff');
+ const a=document.createElement('a');a.download='zakovat-'+code+'.png';a.href=c.toDataURL('image/png');a.click()}
 async function tick(){
  clearTimeout(tick.t);
  try{const s=await rpc('live_state',{p_code:code,p_token:token,p_have:qc.i});
   if(s?.q){qc={i:s.phase=='q'?s.idx:-1,q:s.q}}else if(s&&s.phase=='q'&&qc.i==s.idx)s.q=qc.q;
   if(!s){if(!host){localStorage.removeItem('zl_'+code);code=null;return student()}m.innerHTML='<div class="box">O‘yin topilmadi.</div>';return}
   draw(s);
+  if(s.phase!='lobby')document.getElementById('qrfull')?.remove();
   const more=document.getElementById('more');more.hidden=!(host&&s.phase=='q');more.onclick=async()=>{await rpc('live_more',{p_code:code}).catch(fail);maxLeft+=15};
   document.body.classList.toggle('space',!!s.bg);
   document.body.classList.toggle('calm',s.phase=='q'&&!!s.q?.t); // sudrash paytida fon to'xtaydi
@@ -398,7 +417,8 @@ function draw(s){
 function render(s,st){
  const me=s.me,q=s.q,head=`<div>${s.idx+1}/${s.total}-savol</div>`;let h='';
  if(st=='lobby'){const url=location.origin+location.pathname+'?code='+code;
-  h=host?`<h1>${esc(s.title)}</h1><div class="big">${code}</div><div class="box">${esc(url)}<br><button id="cp">Nusxalash</button><button id="tg">Telegramga yuborish</button></div><h3>Qo‘shildi: ${s.players}</h3>${s.top.map(p=>`<span class="chip" data-kick="${esc(p.name)}" title="Chiqarish uchun bosing">${avi(p.name)} ${esc(p.name)}</span>`).join('')}<br><button class="go" id="nx" ${s.players?'':'disabled'}>▶ START</button>`
+  h=host?`<h1>${esc(s.title)}</h1><div class="invite"><div class="qrbox"><button type="button" id="qr" aria-label="QR kodni kattalashtirish"></button><small>📷 Kamera bilan skanerlang</small></div>
+<div class="how"><div>O‘yin kodi</div><div class="big">${code}</div><div class="url">${esc(url)}</div><button id="cp">📋 Nusxalash</button><button id="tg">✈️ Telegram</button><button id="full">🖥 Katta ekran</button><button id="dl">⬇️ Taklifnoma</button></div></div><h3>Qo‘shildi: ${s.players}</h3>${s.top.map(p=>`<span class="chip" data-kick="${esc(p.name)}" title="Chiqarish uchun bosing">${avi(p.name)} ${esc(p.name)}</span>`).join('')}<br><button class="go" id="nx" ${s.players?'':'disabled'}>▶ START</button>`
   :`${avi(me.name).replace('class="av"','class="av big2"')}<h1>${esc(me.name)}</h1><div class="box">Qo‘shildingiz! O‘qituvchi START bosishini kuting.<br>Qatnashchilar: <b id="cnt">${s.players}</b></div><div class="box"><h3>🧠 Miyani qizdirib oling</h3><div id="warm"></div></div>`}
  else if(st=='end'){
   h=`<h1>🏆 Yakuniy natija</h1>${podium(s.top)}<div class="after"><div class="board">${list(s.top.map(p=>({...p,d:0,end:s.total,me:me?.name})))}</div>`;
@@ -413,6 +433,7 @@ function render(s,st){
    h+=`<h3>Peshqadamlar</h3><div class="board">${list(s.top.slice(0,5))}</div>`+(host?`<button class="go" id="nx">${s.idx+1<s.total?'Keyingi savol ▶':'Natijalar 🏆'}</button>`:'')}
  }
  m.innerHTML=h;paintAv();warmUp();
+ const qr=document.getElementById('qr');if(qr){drawQr(qr);qr.onclick=document.getElementById('full').onclick=bigQr;document.getElementById('dl').onclick=()=>invite(s.title)}
  m.querySelectorAll('[data-kick]').forEach(e=>e.onclick=async()=>{if(confirm(e.dataset.kick+' o‘yindan chiqarilsinmi?')){await rpc('live_kick',{p_code:code,p_name:e.dataset.kick}).catch(fail);tick()}});
  if(st=='result')animate();
  const $=i=>document.getElementById(i);
