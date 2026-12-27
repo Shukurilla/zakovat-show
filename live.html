@@ -1,6 +1,7 @@
 <!doctype html><html lang="uz"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Zakovat LIVE</title>
 <style>
+[hidden]{display:none!important}
 body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 0,#17324a,#050b14 80%);color:#eaf6ff;font:600 17px Arial,sans-serif}
 main{max-width:760px;margin:auto;padding:16px;text-align:center}
 h1{color:#ffe08a;font:italic 800 30px Georgia,serif;margin:8px}
@@ -89,6 +90,7 @@ background:radial-gradient(ellipse at 15% 20%,#4b2a7a66,transparent 55%),radial-
 .qrbox{width:min(250px,70vw)}#qr{display:block;width:100%;margin:0;padding:12px;background:#fff;color:#000;border-radius:18px;border:0;animation:glow 2.4s infinite}#qr canvas,#qr img,.qrimg canvas,.qrimg img{width:100%!important;height:auto!important}
 .how{flex:1;min-width:240px}.url{font-size:13px;opacity:.8;overflow-wrap:anywhere;margin-bottom:6px}
 #qrfull{position:fixed;inset:0;z-index:50;overflow:auto;padding:12px;text-align:center;background:#050d1cfa;animation:in .3s}#qrfull .qrimg{width:min(90vw,58vh);margin:auto;padding:16px;background:#fff;border-radius:22px}#qrfull h2{margin:6px}#qrfull .big{font-size:64px}
+.toast{position:fixed;top:14px;left:50%;translate:-50% 0;z-index:40;padding:10px 20px;border-radius:99px;background:#102842;border:2px solid #ffe08a;animation:in .3s}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}#fun{display:none}}
 @media(max-width:480px){.opts{grid-template-columns:1fr}}
 </style></head><body><div id="sky" aria-hidden="true"><i></i><i></i><i></i><b></b></div><main id="m"></main><button id="bgb" hidden></button><button id="more" class="go" hidden>+15 s</button><button id="snd" aria-label="Ovoz">🔊</button><button id="auto" hidden></button>
@@ -110,7 +112,12 @@ function clean(h){const d=new DOMParser().parseFromString(String(h??''),'text/ht
 const isImg=v=>/^\s*(data:image\/|https:\/\/\S+\.(png|jpe?g|gif|webp|svg)(\?\S*)?\s*$)/i.test(v);
 const face=v=>isImg(v)?`<img src="${esc(String(v).trim())}" alt="rasm">`:clean(v);
 const math=()=>window.MathJax?.typesetPromise?.([m]);
-async function rpc(f,a){const r=await sb.rpc(f,a);if(r.error)throw r.error;return r.data}
+const TASK=P.get('task');if(TASK)code=TASK;
+// mustaqil topshiriq: asg_* funksiyalari (20-bosqich, topshiriq fayli)
+let A=null;
+async function rpc(f,a){
+ if(TASK)return taskRpc(f,a);
+ const r=await sb.rpc(f,a);if(r.error)throw r.error;return r.data}
 const fail=e=>alert(e.message||e);
 const list=a=>a.map((p,i)=>`<div class="row ${p.name===p.me?'mine':''}" style="animation-delay:${p.end?7.5+Math.min(i,10)*.12:0}s"><span>${['🥇','🥈','🥉'][i]||i+1+'.'} ${avi(p.name)} ${esc(p.name)}${p.n!=null&&p.end?` <small>(${p.n}/${p.end} to‘g‘ri)</small>`:''}</span><span>${p.d?`<small class="gain">+${p.d}</small>`:''} <b data-f="${p.score-(p.d||0)}" data-t="${p.score}">${p.score-(p.d||0)}</b></span></div>`).join('');
 // ball sanab chiqadi, keyin qatorlar yangi o'rniga siljiydi
@@ -276,7 +283,7 @@ async function teacher(){
  <select id="t"><option value="">📚 Testni tanlang</option>${tests.map((t,i)=>`<option value="${i}">${esc(t.c+' · '+t.s+' · '+t.t)}</option>`).join('')}</select>
  <div id="modes">${[['⚡ Tezkor',.75],['⚖️ Oddiy',1],['🐢 Xotirjam',1.5]].map(x=>`<button data-mode="${x[1]}">${x[0]}</button>`).join('')}</div>
  <div id="tools" hidden><div id="filters"></div><button id="all">☑ Hammasi</button><button id="mixq">🔀 Aralashtirish</button></div>
- <div id="cards"></div><div id="bar" hidden><b id="sum"></b><button class="go" id="mk">🔗 Havola olish</button></div>`;
+ <div id="cards"></div><div id="bar" hidden><b id="sum"></b><span><select id="dur"><option value="24">24 soat</option><option value="72" selected>3 kun</option><option value="168">1 hafta</option></select><select id="tries"><option value="1">1 urinish</option><option value="2">2 urinish</option><option value="5">5 urinish</option></select><button id="hw">🕒 Topshiriq</button></span><button class="go" id="mk">🔴 Jonli o‘yin</button></div><a href="?tasks=1" style="color:#9fd4ff">📋 Mening havolalarim</a>`;
  const time=x=>x.s??smart(x.q,mode),shown=()=>list.filter(x=>!filter||kind(x.q)==filter);
  function paint(){
   m.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('on',+b.dataset.mode==mode));
@@ -302,6 +309,9 @@ async function teacher(){
  $('t').onchange=async()=>{const x=tests[$('t').value];list=[];filter='';paint();if(!x)return;title=x.t;$('cards').textContent='Yuklanmoqda…';
   const d=await rpc('lib_get_test',{p_cls:x.c,p_sub:x.s,p_test:x.t});
   list=(await Promise.all((d.questions||[]).map(games))).filter(Boolean).map(q=>({q,on:true}));paint();if(!list.length)$('cards').textContent='Bu testda mos savol yo‘q.'};
+ $('hw').onclick=async()=>{const p=list.filter(x=>x.on).map(x=>({...x.q,s:time(x)}));if(!p.length)return fail('Savol tanlang');
+  try{const now=Date.now(),mins=Math.min(600,Math.ceil(p.reduce((n,q)=>n+q.s,0)/60)+3);
+  const c=await call('asg_create',{p_title:title,p_qs:p,p_opens:new Date(now-300000).toISOString(),p_closes:new Date(now+$('dur').value*3600000).toISOString(),p_duration:mins,p_tries:+$('tries').value,p_shuffle:false,p_show:'after'});m.onclick=null;share(title,c)}catch(e){fail(e)}};
  $('mk').onclick=async()=>{const p=list.filter(x=>x.on).map(x=>({...x.q,s:time(x)}));if(!p.length)return fail('Savol tanlang');
   try{code=await rpc('live_create',{p_title:title,p_qs:p,p_secs:30});m.onclick=null;history.replaceState(0,'','?host='+code);tick()}catch(e){fail(e)}};
  paint();
@@ -309,7 +319,7 @@ async function teacher(){
 function student(){
  token=code&&localStorage.getItem('zl_'+code);if(token)return tick();
  m.innerHTML=`<h1>Zakovat LIVE</h1><div class="box"><input id="c" inputmode="numeric" placeholder="O‘yin kodi" value="${esc(code||'')}"><br><input id="n" placeholder="Ism va familiya" maxlength="30"><div>Logotip tanlang yoki rasm qo‘ying</div><div id="em"></div><label class="file">📷 Suratga olish<input type="file" accept="image/*" capture="user" hidden></label><label class="file">🖼 Galereyadan<input type="file" accept="image/*" hidden></label><br><i class="av big2" id="pv">🦁</i><br><button class="go" id="j">Qo‘shilish</button></div>`;
- picker();
+ picker();if(TASK){c.hidden=true;for(const e of [...n.parentElement.children])if(e!==c&&e!==n&&e!==j&&e.tagName!='BR')e.hidden=true}
  j.onclick=async()=>{try{code=c.value.trim();token=await rpc('live_join',{p_code:code,p_name:n.value});await rpc('live_avatar',{p_token:token,p_av:pick}).catch(console.warn);localStorage.setItem('zl_'+code,token);tick()}catch(e){fail(e)}};
 }
 let qc={i:-1};
@@ -376,11 +386,50 @@ function invite(title){const q=document.querySelector('#qr canvas');if(!q)return
  t('ZAKOVAT LIVE',90,'italic 800 62px Georgia','#ffe08a');t(title,145,'bold 30px Arial','#fff');x.fillStyle='#fff';x.fillRect(80,180,640,640);x.drawImage(q,100,200,600,600);
  t('Kamera bilan skanerlang va qo‘shiling',875,'bold 30px Arial','#fff');t(code,970,'900 90px Arial','#ffe08a');t(gameUrl(),1040,'24px Arial','#9fd4ff');
  const a=document.createElement('a');a.download='zakovat-'+code+'.png';a.href=c.toDataURL('image/png');a.click()}
+function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.append(e);setTimeout(()=>e.remove(),1500)}
+// muddat tugagach to'g'ri javoblar
+const review=qs=>`<div class="box"><h3>To‘g‘ri javoblar</h3>${qs.map((q,i)=>`<div class="row"><span>${i+1}. ${clean(q.q)}<br><small>✔ ${q.t=='memory'||q.t=='puzzle'?'—':q.t?q.c.map((c,k)=>face(q.l[k])+' → '+face(q.o[c])).join('; '):q.c.map(c=>face(q.o[c])).join(', ')}</small></span></div>`).join('')}</div>`;
+const LEFT=s=>s<=0?'Tugagan':`⏳ ${s>86400?(s/86400|0)+' kun ':''}${s%86400/3600|0} soat ${s%3600/60|0} daq`;
+function share(title,c){const u=location.origin+location.pathname+'?task='+c;
+ m.innerHTML=`<h1>${esc(title)}</h1><div class="box"><div id="tq" style="width:240px;margin:auto;background:#fff;padding:10px;border-radius:14px"></div><div class="url">${esc(u)}</div><button id="c1">📋 Nusxalash</button><button id="c2">✈️ Telegram</button><br><button class="go" id="c3">📋 Mening havolalarim</button></div>`;
+ if(window.QRCode)new QRCode(tq,{text:u,width:240,height:240});
+ c1.onclick=()=>navigator.clipboard.writeText(u).then(()=>toast('Nusxalandi'));
+ c2.onclick=()=>open('https://t.me/share/url?url='+encodeURIComponent(u)+'&text='+encodeURIComponent('Zakovat topshirig‘i: '+title));
+ c3.onclick=()=>location.href=location.pathname+'?tasks=1'}
+const ST={open:'🟢 Ochiq',paused:'⏸ To‘xtatilgan',soon:'🕒 Kutilmoqda',closed:'⚪ Tugagan'};
+async function myTasks(){
+ m.onclick=null;const d=await call('asg_list'),now=Date.parse(d.server_now);
+ m.innerHTML=`<a class="home" href="index.html">← Bosh sahifa</a><h1>Mening havolalarim</h1><a href="?host=1" style="color:#9fd4ff">➕ Yangi topshiriq</a> <small>Hajm: ${(d.bytes/1048576).toFixed(1)} / ${d.mb} MB</small>${d.items.map((t,i)=>`<div class="box" data-i="${i}"><b>${esc(t.title)}</b><div>${ST[t.status]} · ${LEFT((Date.parse(t.closes_at)-now)/1000)} · boshladi ${t.started} · tugatdi ${t.done}</div><button data-a="res">📊 Natijalar</button><button data-a="24">+1 kun</button><button data-a="-24">−1 kun</button><button data-a="${t.status=='paused'?'resume':'pause'}">${t.status=='paused'?'▶ Davom':'⏸ Pauza'}</button><button data-a="end">⏹ Yakunlash</button><button data-a="link">🔗 Havola</button><button data-a="delete">🗑</button><div></div></div>`).join('')||'<div class="box">Hozircha topshiriq yo‘q.</div>'}`;
+ m.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{const box=b.closest('[data-i]'),t=d.items[box.dataset.i],a=b.dataset.a;try{
+  if(a=='link')return share(t.title,t.code);
+  if(a=='res'){const r=await call('asg_results',{p_id:t.id}),n=r.rows.length;
+   box.lastElementChild.innerHTML=r.rows.map((x,i)=>`<div class="row"><span>${i+1}. ${esc(x.name)}${x.n>1?' ('+x.n+'-urinish)':''}<br><small>${x.correct}/${r.total} · ${x.seconds} s${x.done?'':' · yechmoqda'}</small></span><b>${x.score}</b></div>`).join('')+(n?'<h3>Savollar bo‘yicha to‘g‘ri</h3>'+[...Array(r.total)].map((_,i)=>`<span class="chip">${i+1}: ${Math.round(r.rows.filter(x=>x.answers[i]?.ok).length*100/n)}%</span>`).join(''):'Hali hech kim yechmagan.');return}
+  if((a=='end'||a=='delete')&&!confirm(a=='end'?'Topshiriq hozir yakunlansinmi?':'Natijalari bilan o‘chirilsinmi?'))return;
+  const p={p_id:t.id,p_action:a};
+  if(a=='24'||a=='-24'){p.p_action='close_at';p.p_at=new Date(Math.max(now,Date.parse(t.closes_at))+a*3600000).toISOString()}
+  await call('asg_manage',p);await myTasks()}catch(e){fail(e)}})}
+const call=async(f,a)=>{const r=await sb.rpc(f,a);if(r.error)throw r.error;return r.data};
+async function load(t){const d=await call('asg_state',{p_token:t});A=d&&{...d,end:Date.now()+d.seconds_left*1000,token:t};return A}
+// savollar bir marta olinadi, vaqt brauzerda sanaladi (rasmlar qayta yuklanmaydi)
+async function taskRpc(f,a){
+ if(f=='live_join')return call('asg_start',{p_code:a.p_code,p_name:a.p_name});
+ if(f=='live_avatar'||f=='live_avatars')return{};
+ if(f=='live_answer'){await call('asg_answer',a);A.picked[a.p_idx]=a.p_choice;toast('✅ Javob saqlandi');return}
+ if(!A||A.token!=a.p_token)await load(a.p_token);if(!A)return null;
+ let idx=A.over?0:A.qs.findIndex((q,i)=>!(i in A.picked));const left=(A.end-Date.now())/1000;
+ if(!A.over&&(idx<0||left<=0)){await call('asg_finish',{p_token:a.p_token});await load(a.p_token)}
+ if(A.over)return{phase:'done',idx:0,total:A.total,top:[],players:0,bg:true};
+ return{phase:'q',idx,total:A.total,q:A.qs[idx],wait:-1,left,players:0,answered:0,top:[],bg:true,me:{name:A.name,score:0,rank:1,sent:false}};
+}
+function done(){const k='zl_'+code;
+ m.innerHTML=`<h1>🏁 ${esc(A.title)}</h1><div class="box"><div>${esc(A.name)}</div><div class="score">${A.score}</div>To‘liq to‘g‘ri: ${A.correct}/${A.total}</div>${A.qs?review(A.qs):'<div class="box">To‘g‘ri javoblar muddat tugagach shu havolada ko‘rinadi.</div>'}<button class="go" id="again">Qayta urinish</button>`;
+ again.onclick=()=>{localStorage.removeItem(k);location.reload()};confetti();math()}
 async function tick(){
  clearTimeout(tick.t);
  try{const s=await rpc('live_state',{p_code:code,p_token:token,p_have:qc.i});
   if(s?.q){qc={i:s.phase=='q'?s.idx:-1,q:s.q}}else if(s&&s.phase=='q'&&qc.i==s.idx)s.q=qc.q;
   if(!s){if(!host){localStorage.removeItem('zl_'+code);code=null;return student()}m.innerHTML='<div class="box">O‘yin topilmadi.</div>';return}
+  if(s.phase=='done'){document.body.classList.add('space');return done()}
   draw(s);
   if(s.phase!='lobby')document.getElementById('qrfull')?.remove();
   const more=document.getElementById('more');more.hidden=!(host&&s.phase=='q');more.onclick=async()=>{await rpc('live_more',{p_code:code}).catch(fail);maxLeft+=15};
@@ -448,5 +497,5 @@ function render(s,st){
   if($('send'))$('send').onclick=send}
 }
 const opts=(q,s)=>`<div class="opts">${q.o.map((o,i)=>`<button class="${s.correct?(s.correct.includes(i)?'sel':'dim'):''}">${s.correct?.includes(i)?'✔ ':''}${clean(o)}</button>`).join('')}</div>`;
-if(P.get('host')){host=true;if(P.get('host')!='1'){code=P.get('host');tick()}else teacher().catch(fail)}else student();
+if(P.get('tasks')){host=true;myTasks().catch(fail)}else if(P.get('host')){host=true;if(P.get('host')!='1'){code=P.get('host');tick()}else teacher().catch(fail)}else student();
 </script></body></html>
