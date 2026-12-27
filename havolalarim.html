@@ -1,0 +1,112 @@
+<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Havolalarim</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600;800&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e9edf7;color:#17224d;font:16px/1.5 Onest,system-ui,sans-serif}main{max-width:1000px;margin:auto;padding:16px}
+.card{background:#fff;border-radius:16px;padding:18px;margin:12px 0;overflow-x:auto}button,input,select,a.b{font:inherit;color:inherit;min-height:44px;border:2px solid #c9d0e6;border-radius:10px;background:#fff;padding:6px 12px;text-decoration:none}
+button{cursor:pointer}.go{background:#17224d;border-color:#17224d;color:#fff;font-weight:600}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}label>input,label>select{display:block;width:100%}
+.open{border-left:8px solid #137a4b}.soon,.paused{border-left:8px solid #d99a00}.closed{border-left:8px solid #8a91aa}
+table{width:100%;border-collapse:collapse;min-width:520px}td,th{text-align:left;padding:8px;border-bottom:1px solid #e3e7f3}
+</style></head><body><main><div class="row"><h1 style="margin:0;flex:1">Havolalarim</h1><a class="b" href="index.html">Bosh sahifa</a></div>
+<p id="st" role="status"></p><section id="new"></section><section id="res"></section><section id="list">Yuklanmoqda…</section></main><script>
+const sb=supabase.createClient('https://tdqxrkbvizgwkmooixgt.supabase.co','sb_publishable_2o0mlV4D7DypEH6n7SHYFw_Lobgvuwk');
+const $=i=>document.getElementById(i);
+const rpc=async(f,a)=>{const r=await sb.rpc(f,a);if(r.error)throw r.error;return r.data};
+const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const say=t=>{$('st').textContent=t;$('st').scrollIntoView({block:'nearest'})};
+const when=t=>new Date(t).toLocaleString('uz-UZ',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+const local=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,16);
+const link=c=>new URL('topshiriq.html?code='+c,location.href).href;
+const mix=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function slots(t,q,l,ans,extra=[]){const all=mix([...ans.map((v,i)=>[v,i]),...extra.map(v=>[v,-1])]);
+ return{t,q,l,o:all.map(x=>x[0]),c:ans.map((v,i)=>all.findIndex(x=>x[1]==i))}}
+// pazl rasmi telefon uchun kichraytiriladi
+const shrink=(src,max=600)=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{const k=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement('canvas');
+ c.width=i.width*k;c.height=i.height*k;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);ok({img:c.toDataURL('image/jpeg',.7),r:i.width/i.height})};i.onerror=no;i.src=src});
+async function games(x){
+ const z=/data-zqm="([^"]*)"/.exec(x.question||'');let d;try{d=JSON.parse(decodeURIComponent(z[1]))}catch(e){return convert(x)}
+ if(d.k=='memory'){const p=(d.p||[]).filter(r=>r[0]&&r[1]).slice(0,8);if(p.length<2)return;
+  for(const r of p)for(const j of [0,1])if(/^data:image\//.test(r[j]))r[j]=await shrink(r[j],240).then(s=>s.img,()=>r[j]);
+  const cards=mix(p.flatMap((r,i)=>[[r[0],i],[r[1],i]]));
+  return{t:'memory',q:'🃏 '+(d.t||'Juftlarni toping'),o:cards.map(v=>v[0]),g:cards.map(v=>v[1]),c:cards.map(v=>v[1])}}
+ if(d.k=='puzzle'){const C=+d.c,R=+d.r;if(!d.i||!(C*R>1&&C*R<=36))return;
+  try{const s=await shrink(d.i);return{t:'puzzle',q:'🧩 '+(d.t||'Pazlni tering'),...s,C,R,ghost:d.m=='ghost',c:[...Array(C*R).keys()]}}catch(e){return}}
+ return convert(x);
+}
+function convert(x){
+ const z=/data-zqm="([^"]*)"/.exec(x.question||'');
+ if(!z){if(/class="zq[a-z]-data"/.test(x.question)||!(x.options?.length>1))return;
+  return{q:x.question,o:x.options,c:[...new Set([].concat(x.correct).map(Number))].sort((a,b)=>a-b),m:x.type=='multiple'}}
+ let d;try{d=JSON.parse(decodeURIComponent(z[1]))}catch(e){return}
+ const p=(d.p||[]).filter(r=>r[0]!==''&&r[1]!=='');
+ if(d.k=='order'&&p.length>1&&p.length<=12)return slots('order','↕ '+(d.q||d.t||'Tartiblang')+(d.a||d.z?`<div><small>${esc(d.a||'')} → ${esc(d.z||'')}</small></div>`:''),p.map((r,i)=>(i+1)+'-o‘rin'),p.map(r=>r[1]));
+ if(!d.k&&p.length>1&&p.length<=12)return slots('match','🧩 '+(d.t||'Moslikni toping'),p.map(r=>r[0]),p.map(r=>r[1]));
+ if(d.k=='fill'){const a=[],q=String(d.q||'').replace(/\[\[([^\[\]]{1,60}?)\]\]/g,(_,w)=>{a.push(w.trim());return ` <b>___(${a.length})</b> `});
+  if(a.length&&a.length<=12)return slots('fill',q,a.map((w,i)=>`(${i+1})`),a,d.d||[])}
+}
+
+let L,tests=[],R;
+const NAMES={open:'Faol',soon:'Rejalashtirilgan',paused:'To‘xtatilgan',closed:'Yakunlangan'};
+function form(){
+ const field=(t,h)=>`<label>${t}${h}</label>`;
+ $('new').innerHTML=`<div class="card"><h2>Yangi havola</h2><div class="grid">
+ ${field('Test',`<select id="test"><option value="">Tanlang</option>${tests.map((x,i)=>`<option value="${i}">${esc(x.c)} / ${esc(x.s)} / ${esc(x.t)} (${x.n})</option>`).join('')}</select>`)}
+ ${field('Nomi','<input id="title" maxlength="120">')}
+ ${field('Ochiladi',`<input id="from" type="datetime-local" value="${local(new Date())}">`)}
+ ${field('Yopiladi',`<input id="to" type="datetime-local" value="${local(new Date(Date.now()+864e5))}">`)}
+ ${field('Yechish vaqti (daqiqa)','<input id="dur" type="number" min="1" max="600" value="20">')}
+ ${field('Urinishlar','<input id="tries" type="number" min="1" max="10" value="1">')}
+ ${field('Javoblar ko‘rinadi','<select id="show"><option value="after">Muddat tugagach</option><option value="now">Darhol</option><option value="never">Hech qachon</option></select>')}
+ </div><div class="row"><button class="go" id="mk">Havola yaratish</button></div></div>`;
+ $('test').onchange=()=>{const x=tests[$('test').value];if(x)$('title').value=`${x.c}, ${x.s}: ${x.t}`};
+ $('mk').onclick=async()=>{const x=tests[$('test').value];if(!x)return say('Avval testni tanlang');
+  $('mk').disabled=true;say('Tayyorlanmoqda…');
+  try{const d=await rpc('lib_get_test',{p_cls:x.c,p_sub:x.s,p_test:x.t}),all=d.questions||[],qs=(await Promise.all(all.map(games))).filter(Boolean);
+   if(!qs.length)throw new Error('Bu testda mos savol yo‘q');
+   await rpc('asg_create',{p_title:$('title').value,p_qs:qs,p_opens:new Date($('from').value).toISOString(),p_closes:new Date($('to').value).toISOString(),p_duration:+$('dur').value,p_tries:+$('tries').value,p_show:$('show').value});
+   await load();say(`Havola yaratildi: ${qs.length} ta savol`+(qs.length<all.length?`, ${all.length-qs.length} tasi mos kelmadi`:''))
+  }catch(e){say(e.message)}$('mk').disabled=false};
+}
+async function load(){
+ L=await rpc('asg_list');
+ const b=(a,i,t)=>`<button data-a="${a}" data-i="${i}">${t}</button>`;
+ $('list').innerHTML=`<p>Hajm: ${(L.bytes/1048576).toFixed(1)} / ${L.mb} MB</p>`+(L.items.filter(x=>!x.archived).map(x=>{const i=L.items.indexOf(x);return `<div class="card ${x.status}"><b>${esc(x.title)}</b><div>${NAMES[x.status]}. ${when(x.opens_at)} dan ${when(x.closes_at)} gacha, ${x.duration_min} daqiqa. Boshladi: ${x.started}, tugatdi: ${x.done}</div>
+ <div class="row">${b('res',i,'Natijalar')}${b('copy',i,'Nusxalash')}${b('tg',i,'Telegram')}${b('qr',i,'QR')}${x.purged?'':b('h',i,'+1 soat')+b('d',i,'+1 kun')+b('set',i,'Yopilish vaqti')}${x.status=='closed'?b('archive',i,'Arxivlash'):b(x.status=='paused'?'resume':'pause',i,x.status=='paused'?'Davom ettirish':'Pauza')+b('end',i,'Yakunlash')}${b('delete',i,'O‘chirish')}</div><div id="x${i}"></div></div>`}).join('')||'<div class="card">Hali havola yo‘q.</div>');
+}
+async function results(x){
+ R={...await rpc('asg_results',{p_id:x.id}),x};
+ $('res').innerHTML=`<div class="card"><h2>${esc(x.title)}</h2><div class="row"><button data-a="csv">Excel uchun yuklash (CSV)</button><button data-a="upd">Yangilash</button><button data-a="close">Yopish</button></div>
+ <table><tr><th>O‘quvchi</th><th>Urinish</th><th>To‘g‘ri</th><th>Ball</th><th>Vaqt</th><th>Holati</th><th></th></tr>${R.rows.map((r,i)=>`<tr><td>${esc(r.name)}</td><td>${r.n}</td><td>${r.correct} / ${R.total}</td><td>${r.score}</td><td>${Math.floor(r.seconds/60)}:${String(r.seconds%60).padStart(2,'0')}</td><td>${r.done?'Tugatdi':'Yechmoqda'}</td><td><button data-a="retake" data-i="${i}">Qayta ruxsat</button></td></tr>`).join('')}</table>
+ <h3>Savollar bo‘yicha to‘g‘ri javoblar</h3>${R.rows.length&&!x.purged?R.qs.map((q,k)=>`${k+1}-savol: <b>${Math.round(R.rows.filter(r=>r.answers[k]?.ok).length*100/R.rows.length)}%</b>`).join('<br>'):'Ma’lumot yo‘q'}</div>`;
+ $('res').scrollIntoView();
+}
+function csv(){
+ const cell=v=>{v=String(v);if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
+ const rows=[['O‘quvchi','Urinish','To‘g‘ri','Ball','Soniya'],...R.rows.map(r=>[r.name,r.n,r.correct,r.score,r.seconds])];
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(cell).join(';')).join('\r\n')],{type:'text/csv'}));a.download='natijalar.csv';a.click();
+}
+document.querySelector('main').addEventListener('click',async e=>{
+ const d=e.target.dataset,a=d.a;if(!a)return;
+ try{
+  if(a=='close')return $('res').innerHTML='';if(a=='csv')return csv();if(a=='upd')return results(R.x);
+  if(a=='retake'){const r=R.rows[d.i];if(!confirm(r.name+' urinishlari o‘chirilib, qayta ruxsat berilsinmi?'))return;await rpc('asg_manage',{p_id:R.x.id,p_action:'retake',p_name:r.name});await load();return results(R.x)}
+  const x=L.items[d.i],box=$('x'+d.i),man=async(p_action,p_at)=>{await rpc('asg_manage',{p_id:x.id,p_action,p_at});await load();say('Bajarildi')};
+  if(a=='res')return await results(x);
+  if(a=='copy'){await navigator.clipboard.writeText(link(x.code));return say('Havola nusxalandi')}
+  if(a=='tg')return open('https://t.me/share/url?url='+encodeURIComponent(link(x.code))+'&text='+encodeURIComponent(x.title));
+  if(a=='qr'){box.innerHTML='';new QRCode(box,{text:link(x.code),width:220,height:220});return}
+  if(a=='h'||a=='d')return await man('close_at',new Date(Math.max(Date.now(),Date.parse(x.closes_at))+(a=='h'?36e5:864e5)).toISOString());
+  if(a=='set'){box.innerHTML=`<div class="row"><input type="datetime-local" value="${local(new Date(x.closes_at))}"><button data-a="save" data-i="${d.i}">Saqlash</button></div>`;return}
+  if(a=='save')return await man('close_at',new Date(box.querySelector('input').value).toISOString());
+  if(a=='delete'&&!confirm('Havola va barcha natijalari butunlay o‘chiriladi. Davom etasizmi?'))return;
+  if(a=='end'&&!confirm('Topshiriq hozir yakunlansinmi?'))return;
+  await man(a);
+ }catch(x){say(x.message)}
+});
+(async()=>{
+ if(!(await sb.auth.getSession()).data.session){$('list').innerHTML='<div class="card">Avval shu brauzerda platformaga kiring. <a href="index.html">Kirish</a></div>';return}
+ tests=(await rpc('lib_index')).tests||[];form();await load();
+})().catch(e=>say(e.message));
+</script></body></html>

@@ -1,0 +1,120 @@
+<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Zakovat topshiriq</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600;800&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js" async></script>
+<style>
+:root{--ink:#17224d;--bg:#e9edf7;--card:#fff;--line:#c9d0e6;--mark:#ffd84d;--ok:#137a4b;--bad:#b3293f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Onest,system-ui,sans-serif}
+main{max-width:680px;margin:auto;padding:16px 16px 40px}h1{font-size:30px;line-height:1.15;margin:8px 0 16px}
+.card{background:var(--card);border-radius:18px;padding:20px;margin:12px 0;overflow-x:auto}img{max-width:100%}
+button,input{font:inherit;color:inherit;min-height:48px;border-radius:12px;border:2px solid var(--line);background:var(--card);padding:8px 14px}
+button{cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid #4f46e5;outline-offset:2px}button:disabled{opacity:.45}
+.go{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:600;width:100%;margin-top:10px}input{width:100%}
+.opts{display:grid;gap:10px}.opts button{text-align:left}.on{background:var(--mark)!important;border-color:var(--ink)!important}
+header{position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:2}.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.time{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums}.low{color:var(--bad)}
+.nums{display:flex;gap:6px;overflow-x:auto;padding:6px 2px}.nums button{min-width:44px;min-height:44px;border-radius:50%;padding:0;flex:none}
+.nums .done{background:var(--ink);border-color:var(--ink);color:#fff}.nums .cur{outline:3px solid var(--mark);outline-offset:1px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:center;margin:8px 0}.pool{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.gap{min-width:80px;min-height:44px;margin:2px}.grid{display:grid;gap:6px;grid-template-columns:repeat(4,1fr)}.grid button{min-height:76px;padding:4px;overflow:hidden}
+.pz{display:grid;gap:2px}.pz button,.pc{padding:0;min-height:0;border-radius:4px;background-repeat:no-repeat}.pc{width:64px}
+.nav{display:grid;grid-template-columns:1fr 1fr;gap:10px}.nav .go{margin:0}#st{font-size:14px;min-height:21px}
+.ok{border-left:8px solid var(--ok)}.bad{border-left:8px solid var(--bad)}
+</style></head><body><main id="m">Yuklanmoqda…</main><script>
+const sb=supabase.createClient('https://tdqxrkbvizgwkmooixgt.supabase.co','sb_publishable_2o0mlV4D7DypEH6n7SHYFw_Lobgvuwk');
+const code=new URLSearchParams(location.search).get('code'),m=document.getElementById('m'),KEY='zt_'+code;
+const rpc=async(f,a)=>{const r=await sb.rpc(f,a);if(r.error)throw r.error;return r.data};
+const store=v=>{try{if(v===undefined)return localStorage.getItem(KEY);v?localStorage.setItem(KEY,v):localStorage.removeItem(KEY)}catch(e){}};
+const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function clean(h){const d=new DOMParser().parseFromString(String(h??''),'text/html');
+ d.querySelectorAll('script,style,iframe,object,embed,link,meta,form,svg,math,base').forEach(e=>e.remove());
+ d.body.querySelectorAll('*').forEach(e=>[...e.attributes].forEach(a=>{if(!['src','style','class','colspan','rowspan','alt'].includes(a.name)||(a.name=='src'&&!/^(data:image|https:)/.test(a.value)))e.removeAttribute(a.name)}));
+ return d.body.innerHTML}
+const face=v=>/^\s*(data:image\/|https:\/\/\S+\.(png|jpe?g|gif|webp)(\?\S*)?\s*$)/i.test(v)?`<img src="${esc(String(v).trim())}" alt="rasm">`:clean(v);
+const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const math=()=>window.MathJax?.typesetPromise?.([m]);
+const when=t=>new Date(t).toLocaleString('uz-UZ',{timeZone:'Asia/Tashkent',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+let token=store(),S,cur=0,ans={},ord={},act=null,up=[],end=0,timer,sync,queue=Promise.resolve(),dirty={},ending=false;
+const box=h=>{m.innerHTML=h;math()};
+const fail=e=>box(`<div class="card"><p>${esc(e.message||'Internet bilan aloqa yo‘q')}</p><button class="go" onclick="location.reload()">Qayta urinish</button></div>`);
+
+async function home(){
+ const i=await rpc('asg_info',{p_code:code});
+ if(!i)return box('<div class="card">Topshiriq topilmadi. Havolani tekshiring.</div>');
+ const msg={soon:`${when(i.opens_at)} da ochiladi.`,paused:'O‘qituvchi vaqtincha to‘xtatgan.',closed:'Topshiriq muddati tugagan.'}[i.status];
+ const left=Math.floor((new Date(i.closes_at)-new Date(i.server_now))/60000),mins=Math.min(i.duration_min,left);
+ box(`<h1>${esc(i.title)}</h1><div class="card">${i.count} ta savol, ${i.duration_min} daqiqa, urinishlar: ${i.max_tries}.<br>Havola ${when(i.closes_at)} gacha ishlaydi.</div>`+
+ (msg?`<div class="card">${msg}</div><button class="go" onclick="location.reload()">Tekshirish</button>`:
+ `${mins<i.duration_min?`<div class="card bad">Yopilishga oz qoldi: sizga ${mins<1?'1 daqiqadan kam':mins+' daqiqa'} beriladi.</div>`:''}
+ <label>Ism va familiyangiz<input id="nm" maxlength="40" autocomplete="name"></label><button class="go" id="go">Boshlash</button><p id="st" role="alert"></p>`));
+ const go=document.getElementById('go');
+ if(go)go.onclick=async()=>{go.disabled=true;try{token=await rpc('asg_start',{p_code:code,p_name:document.getElementById('nm').value});store(token);await load()}catch(e){go.disabled=false;document.getElementById('st').textContent=e.message}};
+}
+async function load(){
+ S=await rpc('asg_state',{p_token:token});
+ if(!S){token=null;store(null);return home()}
+ if(S.over)return result();
+ ans=S.picked;ord={};cur=Math.max(0,S.qs.findIndex((q,i)=>!ans[i]));
+ end=Date.now()+S.seconds_left*1000;draw();
+ timer=setInterval(tick,500);
+ sync=setInterval(async()=>{try{const n=await rpc('asg_state',{p_token:token});if(n&&!n.over)end=Date.now()+n.seconds_left*1000;else finish()}catch(e){}},30000);
+}
+const clock=()=>{const s=Math.max(0,Math.ceil((end-Date.now())/1000));return[s,Math.floor(s/60)+':'+String(s%60).padStart(2,'0')]};
+function tick(){const[s,t]=clock(),e=document.getElementById('t');if(e){e.textContent=t;e.classList.toggle('low',s<60)}if(!s)finish()}
+const status=t=>{const e=document.getElementById('st');if(e)e.textContent=t};
+function save(i){dirty[i]=1;queue=queue.then(async()=>{if(!dirty[i])return;try{await rpc('asg_answer',{p_token:token,p_idx:+i,p_choice:ans[i]});delete dirty[i];status('Javob saqlandi')}catch(e){status('Saqlanmadi: '+(e.message||'internet yo‘q'))}});return queue}
+const size=q=>q.t=='puzzle'?q.C*q.R:q.l.length;
+const piece=(q,i)=>`background-image:url('${esc(q.img)}');background-size:${q.C*100}% ${q.R*100}%;background-position:${q.C>1?i%q.C*100/(q.C-1):0}% ${q.R>1?Math.floor(i/q.C)*100/(q.R-1):0}%;aspect-ratio:${q.r*q.R/q.C}`;
+function body(q,i){
+ const a=ans[i];
+ if(!q.t){ord[i]??=S.shuffle?mix(q.o.map((_,k)=>k)):q.o.map((_,k)=>k);
+  return (q.m?'<p>Bir nechta javobni belgilang</p>':'')+`<div class="opts">${ord[i].map(k=>`<button data-o="${k}" class="${a?.includes(k)?'on':''}" aria-pressed="${!!a?.includes(k)}">${face(q.o[k])}</button>`).join('')}</div>`}
+ if(q.t=='memory'){const got=(a||[0]).slice(1);return `<div class="grid">${q.o.map((o,k)=>`<button data-c="${k}" class="${got.includes(k)?'on':''}">${got.includes(k)||up.includes(k)?face(o):'?'}</button>`).join('')}</div>`}
+ const n=size(q),sl=ord['s'+i]??=a?a.slice():Array(n).fill(null),pz=q.t=='puzzle';
+ const slot=k=>pz?`<button data-s="${k}" aria-label="${k+1}-joy" style="${sl[k]!=null?piece(q,sl[k]):'aspect-ratio:'+q.r*q.R/q.C}"></button>`:`<button data-s="${k}" class="${q.t=='fill'?'gap':''}">${sl[k]!=null?face(q.o[sl[k]]):'…'}</button>`;
+ const pool=(ord[i]??=mix([...Array(pz?n:q.o.length).keys()])).filter(k=>!sl.includes(k));
+ return (q.t=='fill'?'':pz?`<div class="pz" style="grid-template-columns:repeat(${q.C},1fr)">${sl.map((_,k)=>slot(k)).join('')}</div>`:q.l.map((l,k)=>`<div class="row"><div>${face(l)}</div>${slot(k)}</div>`).join(''))+
+  `<div class="pool">${pool.map(k=>pz?`<button class="pc ${act===k?'on':''}" data-p="${k}" aria-label="bo‘lak" style="${piece(q,k)}${act===k?';outline:4px solid var(--mark)':''}"></button>`:`<button data-p="${k}" class="${act===k?'on':''}">${face(q.o[k])}</button>`).join('')}</div>`;
+}
+function draw(){
+ const q=S.qs[cur],n=S.qs.length;
+ let text=clean(q.q);
+ if(q.t=='fill'){const d=document.createElement('div');d.innerHTML=body(q,cur);const sl=ord['s'+cur];
+  text=text.replace(/<b>___\((\d+)\)<\/b>/g,(_,k)=>`<button class="gap" data-s="${k-1}">${sl[k-1]!=null?face(q.o[sl[k-1]]):'…'}</button>`)}
+ box(`<header><div class="top"><span>${esc(S.name)}</span><span class="time" id="t" role="timer">${clock()[1]}</span></div><div class="nums">${S.qs.map((_,i)=>`<button data-n="${i}" class="${ans[i]?'done':''} ${i==cur?'cur':''}">${i+1}</button>`).join('')}</div></header>
+ <div class="card">${text}${q.img&&q.t!='puzzle'?`<img src="${esc(q.img)}" alt="savol rasmi">`:''}</div>${body(q,cur)}<p id="st" role="status"></p>
+ <div class="nav"><button id="pv" ${cur?'':'disabled'}>Oldingi</button><button id="nx" ${cur<n-1?'':'disabled'}>Keyingi</button></div><button class="go" id="fin">Yakunlash</button>`);
+ document.querySelector('.cur')?.scrollIntoView({block:'nearest',inline:'center'});
+}
+m.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b||!S||S.over)return;const d=b.dataset,q=S.qs[cur],i=cur;
+ const go=k=>{cur=k;act=null;up=[];draw();scrollTo(0,0)};
+ if(d.n)return go(+d.n);if(b.id=='pv')return go(cur-1);if(b.id=='nx')return go(cur+1);
+ if(b.id=='fin'){const left=S.qs.length-Object.keys(ans).length;
+  if(b.dataset.sure)return finish();b.dataset.sure=1;b.textContent=left?`${left} ta savol javobsiz. Yakunlash uchun yana bosing`:'Tasdiqlash uchun yana bosing';return}
+ if(d.o){const k=+d.o;let a=ans[i]||[];a=q.m?(a.includes(k)?a.filter(x=>x!=k):[...a,k]):[k];
+  if(a.length){ans[i]=a;save(i);draw()}return}
+ if(d.p){act=+d.p;return draw()}
+ if(d.s){const sl=ord['s'+i],k=+d.s;sl[k]=act;act=null;if(!sl.includes(null)){ans[i]=sl.slice();save(i)}return draw()}
+ if(d.c){const k=+d.c,a=ans[i]||[ord['m'+i]||0];if(up.length>1||up.includes(k)||a.slice(1).includes(k))return;up.push(k);
+  if(up.length==2){const[x,y]=up;if(q.g[x]==q.g[y]){ans[i]=[...a,x,y];up=[];save(i)}else{a[0]++;if(a.length>1){ans[i]=a;save(i)}else ord['m'+i]=a[0];setTimeout(()=>{up=[];if(cur==i)draw()},900)}}
+  draw()}
+});
+async function finish(){
+ if(ending)return;ending=true;clearInterval(timer);clearInterval(sync);
+ try{for(const i in dirty)save(i);await queue;if(Object.keys(dirty).length&&clock()[0]){ending=false;timer=setInterval(tick,500);return status('Ba’zi javoblar saqlanmadi. Internetni tekshirib, qayta bosing.')}await rpc('asg_finish',{p_token:token});S=await rpc('asg_state',{p_token:token});result()}
+ catch(e){ending=false;fail(e)}
+}
+function right(q,a){
+ if(q.t=='memory')return'';if(q.t=='puzzle')return'<p>Rasm tartib bilan yig‘iladi.</p>';
+ return `<p><b>To‘g‘ri javob:</b> ${q.c.map((c,k)=>(q.l?face(q.l[k])+': ':'')+face(q.o[c])).join('; ')}</p>`;
+}
+async function result(){
+ S.over=true;const i=await rpc('asg_info',{p_code:code});
+ box(`<h1>${esc(S.title)}</h1><div class="card"><p>${esc(S.name)}, natijangiz:</p><div class="time">${S.score} / ${S.total*100} ball</div><p>To‘liq to‘g‘ri javoblar: ${S.correct} / ${S.total}</p></div>
+ ${i&&i.status=='open'&&i.max_tries>1?'<button class="go" id="again">Yana urinish</button>':''}
+ ${S.qs?S.qs.map((q,k)=>`<div class="card ${S.picked[k]?'':'bad'}"><b>${k+1}-savol</b><div>${clean(q.q)}</div>${S.picked[k]?'':'<p>Javob berilmagan</p>'}${right(q,S.picked[k])}</div>`).join(''):'<div class="card">Javoblar hozir ko‘rsatilmaydi.</div>'}`);
+ const a=document.getElementById('again');if(a)a.onclick=()=>{store(null);location.reload()};
+}
+(code?(token?load():home()):Promise.resolve(box('<div class="card">Havola to‘liq emas.</div>'))).catch(fail);
+</script></body></html>
