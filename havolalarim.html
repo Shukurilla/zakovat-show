@@ -126,7 +126,7 @@ document.addEventListener('click',async e=>{
 });
 (async()=>{
  if(!(await sb.auth.getSession()).data.session){$('list').innerHTML='<div class="card">Avval shu brauzerda platformaga kiring. <a href="index.html">Kirish</a></div>';return}
- $('find').oninput=render;tests=(await rpc('lib_index')).tests||[];form();await load();
+ $('find').oninput=render;tests=(await rpc('lib_index')).tests||[];form();if(new URLSearchParams(location.search).get('new'))$('new').hidden=false;await load();
  rpc('asg_admin_overview').then(()=>$('adm').hidden=false,()=>{});
  timer=setInterval(()=>{if(!document.hidden&&!$('d').open)load().catch(()=>{})},30000);
 })().catch(e=>say(e.message));
