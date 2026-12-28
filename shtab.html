@@ -11,13 +11,51 @@ button,input,select{font:inherit;color:#fff;background:#10213d;border:1px solid 
 #qr{width:200px;margin:8px auto;padding:10px;background:#fff;border-radius:14px}#qr img,#qr canvas{width:100%!important}.code{font-size:40px;color:#ffe08a;letter-spacing:4px}
 .em button{font-size:24px}.em .on{outline:3px solid #ffe08a}
 .wh{position:relative;width:min(300px,80vw);aspect-ratio:1;margin:auto}.wh>b{position:absolute;left:50%;top:-6px;translate:-50% 0;z-index:2;color:#ffe08a;font-size:30px}
-.disc{width:100%;height:100%;border-radius:50%;border:6px solid #ffd84d;box-sizing:border-box;position:relative;transition:transform 4.2s cubic-bezier(.12,.7,.1,1)}.disc i{position:absolute;inset:0;font-style:normal}.disc i span{position:absolute;top:8px;left:50%;translate:-50% 0;font-size:13px}
+.disc{width:100%;height:100%;border-radius:50%;border:6px solid #ffd84d;box-sizing:border-box;position:relative;transition:transform 4.2s cubic-bezier(.12,.7,.1,1)}.disc i{position:absolute;inset:0;font-style:normal}.wh{pointer-events:none;margin-bottom:12px}.disc{overflow:hidden}#spin{position:relative;z-index:3;min-height:56px;padding:14px 34px;font-size:19px}.disc i span{position:absolute;top:8px;left:50%;translate:-50% 0;font-size:13px}
 .top{display:flex;justify-content:space-between;font-size:20px}.q{background:#fff;color:#111c3a;border-radius:16px;padding:16px;margin:10px 0;overflow-x:auto}.q img{max-width:100%}
 .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px}.opts button{display:flex;justify-content:space-between;align-items:center;margin:0;text-align:left;min-height:56px}.opts img{max-width:100%;max-height:90px}.opts .sel{border:3px solid #ffd84d}.opts .yes{background:#1f8a50;animation:pop .6s}.opts .dim{opacity:.35}button:disabled{opacity:.4}
 .rank{border-left:8px solid var(--c);animation:pop .6s both}.plus{color:#5be08f;font-size:22px}
 .chat{text-align:left}#log{max-height:200px;overflow-y:auto;margin:8px 0}.msg{background:#1b2a52;border-radius:12px;padding:6px 10px;margin:4px 0;width:fit-content;max-width:90%;overflow-wrap:anywhere}.msg.own{background:#4636c9;margin-left:auto}.msg button{padding:0 6px}#msg{width:60%}
+.score{font-size:58px;font-weight:900;color:#ffe08a;font-variant-numeric:tabular-nums}.pop{animation:pop .5s}@keyframes pop{50%{transform:scale(1.25)}}
+@keyframes in{from{opacity:0;transform:translateY(24px) scale(.94)}}
+@keyframes zoom{from{opacity:0;transform:scale(2.4)}}
+@keyframes shake{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
+@keyframes glow{50%{box-shadow:0 0 26px #7dffa8}}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+.cf{position:fixed;top:-12px;width:9px;height:14px;animation:fall 3.5s linear forwards;pointer-events:none}
+#snd{position:fixed;right:8px;bottom:8px;z-index:5}
+.slot{display:flex;gap:8px;align-items:center;margin:6px 0;text-align:left}.slot>span{flex:1;min-width:0;overflow-wrap:anywhere}.slot button{flex:1;min-height:52px;margin:0;border-style:dashed}
+.slot button.on{border:3px solid #ffe08a}.slot button.full{border-style:solid;background:#1766c2}.slot button.good{background:#23803a}.slot button.bad{background:#a92a3e}
+.pool button{background:#1b4263}
+.mem{margin-top:12px;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.mem button{margin:0;padding:4px;min-height:74px;font-size:14px;overflow:hidden;overflow-wrap:anywhere}.mem button.up{background:#1766c2}.mem button.got{background:#23803a}.mem img{display:block;margin:auto;width:100%;max-width:110px;aspect-ratio:1;object-fit:contain;background:#fff;border-radius:8px}.slot img,.pool img{max-width:90px;max-height:70px;vertical-align:middle}
+[data-drag]{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}[data-drag] img{pointer-events:none;max-width:100%}
+.text{line-height:2.7;font-size:19px}.text .gap{display:inline-block;min-width:86px;min-height:40px;margin:0 3px;padding:4px 12px;line-height:1.3;vertical-align:middle;border:2px dashed #7cc7ff;color:#7cc7ff}
+.text .gap.full{border-style:solid;color:#fff;background:#1766c2;animation:pop .3s}.text .gap.good{background:#23803a}.text .gap.bad{background:#a92a3e}
+#typed .next{box-shadow:0 0 0 3px #ffe08a88}#typed .over{box-shadow:0 0 0 4px #ffe08a;transform:scale(1.06)}.pool button.on{border-color:#ffe08a}
+.board2{display:grid;position:relative;margin:8px auto;background:#ffffff0d;border:2px solid #3a6a86;border-radius:6px}.ghostimg{position:absolute;inset:0;width:100%;height:100%;max-height:none!important;opacity:.2;pointer-events:none}
+.board2 button,.tray2 button,.qfly{position:relative;margin:0;padding:0;border:0;border-radius:0;background:none;min-width:0}.board2 button{box-shadow:inset 0 0 0 1px #ffffff22;touch-action:none}
+.board2 svg,.tray2 svg,.qfly svg{position:absolute;left:-24%;width:148%;top:50%;transform:translateY(-50%);pointer-events:none;filter:drop-shadow(0 3px 4px #000a)}
+.tray2{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;padding:20px;max-width:420px;margin:auto}.tray2 .on svg{filter:drop-shadow(0 0 7px #ffe08a)}
+.qfly{position:fixed;transform:translate(-50%,-50%) scale(1.15);pointer-events:none;z-index:20;opacity:.95}div.qfly,button.qfly:not(:has(svg)){background:#1766c2;border-radius:12px}
+.jrow{display:flex;align-items:stretch;gap:22px;margin:9px 0;transition:gap .25s cubic-bezier(.3,1.8,.5,1)}.enter .jrow{animation:in .45s both}.jrow.joined{gap:0}
+.jl{position:relative;flex:1;min-width:0;display:flex;align-items:center;justify-content:center;padding:8px 18px 8px 8px;min-height:60px;border-radius:14px 0 0 14px;background:hsl(var(--h) 62% 40%);overflow-wrap:anywhere}
+.jl:after{content:'';position:absolute;right:-12px;top:50%;width:24px;height:24px;margin-top:-12px;border-radius:50%;background:inherit;z-index:2}.jl img{max-width:100%;max-height:90px}
+#typed button.jr,.qfly.jr{-webkit-mask:radial-gradient(circle 13px at 0 50%,#0000 96%,#000);mask:radial-gradient(circle 13px at 0 50%,#0000 96%,#000);border:0;border-radius:0 14px 14px 0;padding:8px 10px 8px 20px;min-height:60px;overflow-wrap:anywhere}
+.jrow button.jr{flex:1;min-width:0;margin:0;background:#ffffff1f}.jrow button.jr.full{background:hsl(var(--h) 62% 48%)}.pool button.jr,div.qfly.jr,button.qfly.jr{background:linear-gradient(#35668c,#234866)}
+#typed .jrow button.next{filter:brightness(1.8)}#typed .jrow button.over{box-shadow:none;filter:brightness(2.2)}#typed .pool button.jr.on{filter:brightness(1.6)}
+.snap{animation:snap .45s!important}@keyframes snap{35%{transform:scale(1.07);filter:brightness(1.7)}65%{transform:scale(.97)}}
+#typed .jrow button.good{background:#23803a;animation:pop .6s}#typed .jrow button.bad{background:#a92a3e;animation:shake .5s}
+@keyframes rise{from{opacity:0;transform:translateY(180px) scale(.6)}}.after{animation:in .6s 7.4s both}
+.fw{position:fixed;width:7px;height:7px;border-radius:50%;animation:burst 1.2s ease-out forwards;pointer-events:none;z-index:9}@keyframes burst{to{transform:translate(var(--x),var(--y));opacity:0}}
+#fun button.boom{animation-play-state:paused}@keyframes up{to{bottom:100%}}
+.av.big2{animation:bob 1.8s ease-in-out infinite}@keyframes bob{50%{translate:0 -12px;rotate:6deg}}
+.rip{position:fixed;width:16px;height:16px;margin:-8px;border-radius:50%;border:3px solid #ffe08a;pointer-events:none;z-index:30;animation:rip .5s ease-out forwards}@keyframes rip{to{scale:5;opacity:0}}
+@keyframes drift{to{transform:translateY(-400px)}}@keyframes twinkle{50%{opacity:.2}}
+@keyframes shoot{0%,85%{transform:translateX(0);opacity:0}87%{opacity:1}100%{transform:translateX(-130vw);opacity:0}}
+#typed #send{display:none!important}.hot{color:#ff6b7a;animation:pop .5s infinite}.q{animation:pop .5s both}.opts button{animation:rise .45s both;transition:transform .15s}.opts button:nth-child(2){animation-delay:.08s}.opts button:nth-child(3){animation-delay:.16s}.opts button:nth-child(n+4){animation-delay:.24s}
+button:active{transform:scale(.95)}@keyframes rise{from{opacity:0;transform:translateY(20px)}}.box{backdrop-filter:blur(8px)}#ideas button{border-color:#ffd84d}.go{box-shadow:0 8px 22px #d3a83a55}#snd{position:fixed;right:8px;bottom:8px;z-index:5}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
-</style></head><body><main id="m"></main>
+</style></head><body><main id="m"></main><button id="snd" aria-label="Ovoz">🔊</button>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>MathJax={startup:{typeset:false}}</script>
@@ -35,7 +73,125 @@ const url=()=>location.origin+location.pathname+'?code='+code;
 const act=async(p_action,p_id,p_value)=>{try{await rpc('sh_host',{p_code:code,p_action,p_id,p_value})}catch(e){fail(e)}tick()};
 const card=p=>`<span class="p ${S.me?.id==p.id?'me':''} ${sel==p.id?'sel':''} ${host&&p.agreed===false&&p.reason!='rad'?'obj':''} ${host?'drag':''}" data-id="${p.id}">${esc(p.av)} ${esc(p.name)}${p.cap?' 👑':''}${host&&p.agreed===false&&p.reason!='rad'?' ✋':''}${host?'<button data-kick="1" aria-label="chiqarish">×</button>':''}</span>`;
 
-// ===== 2-bosqich: o'yin =====
+const math=()=>window.MathJax?.typesetPromise?.([m]);
+// kartochka/bo'lak qiymati rasm manzili bo'lsa, matn emas, rasm chiqadi
+const isImg=v=>/^\s*(data:image\/|https:\/\/\S+\.(png|jpe?g|gif|webp|svg)(\?\S*)?\s*$)/i.test(v);
+const face=v=>isImg(v)?`<img src="${esc(String(v).trim())}" alt="rasm">`:clean(v);
+// tovushlar brauzerning o'zida yaratiladi
+let ac,mute=localStorage.getItem('zl_mute')=='1',loop,beep='';
+const sndBtn=document.getElementById('snd');sndBtn.textContent=mute?'🔇':'🔊';
+sndBtn.onclick=()=>{mute=!mute;localStorage.setItem('zl_mute',mute?1:0);sndBtn.textContent=mute?'🔇':'🔊'};
+addEventListener('pointerdown',()=>{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()});
+function tone(f,at=0,d=.15,type='triangle',v=.12){if(mute||!ac||ac.state!='running')return;
+ const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.value=f;
+ g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
+const tune=(notes,gap,d,type,v)=>notes.forEach((f,i)=>tone(f,i*gap,d,type,v));
+function music(notes,ms){clearInterval(loop);let i=0;if(notes)loop=setInterval(()=>{tone(notes[i%notes.length],0,.22,'sine',.06);if(i++%4==0)tone(notes[0]/2,0,.3,'triangle',.08)},ms)}
+function confetti(){for(let i=0;i<70;i++){const c=document.createElement('i');c.className='cf';
+ c.style.cssText=`left:${Math.random()*100}vw;background:hsl(${Math.random()*360},85%,60%);animation-delay:${Math.random()*1.5}s`;document.body.append(c);setTimeout(()=>c.remove(),5500)}}
+// savol turlari: javob (c) telefonga yuborilmaydi, variantlar (o) aralashtiriladi
+const mix=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function slots(t,q,l,ans,extra=[]){const all=mix([...ans.map((v,i)=>[v,i]),...extra.map(v=>[v,-1])]);
+ return{t,q,l,o:all.map(x=>x[0]),c:ans.map((v,i)=>all.findIndex(x=>x[1]==i))}}
+// pazl rasmi telefon uchun kichraytiriladi
+const shrink=(src,max=600)=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{const k=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement('canvas');
+ c.width=i.width*k;c.height=i.height*k;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);ok({img:c.toDataURL('image/jpeg',.7),r:i.width/i.height})};i.onerror=no;i.src=src});
+async function games(x){
+ const z=/data-zqm="([^"]*)"/.exec(x.question||'');let d;try{d=JSON.parse(decodeURIComponent(z[1]))}catch(e){return convert(x)}
+ if(d.k=='memory'){const p=(d.p||[]).filter(r=>r[0]&&r[1]).slice(0,8);if(p.length<2)return;
+  for(const r of p)for(const j of [0,1])if(/^data:image\//.test(r[j]))r[j]=await shrink(r[j],240).then(s=>s.img,()=>r[j]);
+  const cards=mix(p.flatMap((r,i)=>[[r[0],i],[r[1],i]]));
+  return{t:'memory',q:'🃏 '+(d.t||'Juftlarni toping'),o:cards.map(v=>v[0]),g:cards.map(v=>v[1]),c:cards.map(v=>v[1])}}
+ if(d.k=='puzzle'){const C=+d.c,R=+d.r;if(!d.i||!(C*R>1&&C*R<=36))return;
+  try{const s=await shrink(d.i);return{t:'puzzle',q:'🧩 '+(d.t||'Pazlni tering'),...s,C,R,ghost:d.m=='ghost',c:[...Array(C*R).keys()]}}catch(e){return}}
+ return convert(x);
+}
+let mem={up:[],got:[],miss:0};
+const submit=async(s,choice)=>go('sh_say',{p_token:token,p_choice:choice});
+function memView(q,s){
+ return `<div id="typed" class="mem">${q.o.map((o,i)=>{const got=mem.got.includes(i)||s.correct,up=mem.up.includes(i);
+  return `<button data-m="${i}" class="${got?'got':up?'up':''}">${got||up?(s.correct?`<small>${q.g[i]+1}</small><br>`:'')+face(o):'❓'}</button>`}).join('')}</div>`;
+}
+const flat=()=>[mem.miss,...mem.got];
+function bindGame(q,s){
+ const box=document.getElementById('typed'),paint=()=>{box.outerHTML=typed(q,s);bindQ(q,s);math()};
+ box.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const i=+b.dataset.m;if(mem.up.length>1||mem.up.includes(i)||mem.got.includes(i))return;
+  mem.up.push(i);tone(740,0,.07);paint();if(mem.up.length<2)return;const [a,c]=mem.up,idx=s.idx,state=mem;
+  setTimeout(()=>{if(state!==mem)return;if(q.g[a]==q.g[c]){mem.got.push(a,c);tune([660,990],.07,.1)}else mem.miss++;mem.up=[];
+   const el=document.getElementById('typed');if(el){el.outerHTML=typed(q,s);bindQ(q,s);math()}if(mem.got.length==q.o.length)submit(s,flat())},800)});
+}
+function convert(x){
+ const z=/data-zqm="([^"]*)"/.exec(x.question||'');
+ if(!z){if(/class="zq[a-z]-data"/.test(x.question)||!(x.options?.length>1))return;
+  return{q:x.question,o:x.options,c:[...new Set([].concat(x.correct).map(Number))].sort((a,b)=>a-b),m:x.type=='multiple'}}
+ let d;try{d=JSON.parse(decodeURIComponent(z[1]))}catch(e){return}
+ const p=(d.p||[]).filter(r=>r[0]!==''&&r[1]!=='');
+ if(d.k=='order'&&p.length>1&&p.length<=12)return slots('order','↕ '+(d.q||d.t||'Tartiblang')+(d.a||d.z?`<div><small>${esc(d.a||'')} → ${esc(d.z||'')}</small></div>`:''),p.map((r,i)=>(i+1)+'-o‘rin'),p.map(r=>r[1]));
+ if(!d.k&&p.length>1&&p.length<=12)return slots('match','🧩 '+(d.t||'Moslikni toping'),p.map(r=>r[0]),p.map(r=>r[1]));
+ if(d.k=='fill'){const a=[],q=String(d.q||'').replace(/\[\[([^\[\]]{1,60}?)\]\]/g,(_,w)=>{a.push(w.trim());return ` <b>___(${a.length})</b> `});
+  if(a.length&&a.length<=12)return slots('fill',q,a.map((w,i)=>`(${i+1})`),a,d.d||[])}
+}
+// pazl bo'lagi: rasm "tishli" shakl bo'yicha qirqiladi
+function piece(q,i,id){
+ const C=q.C,R=q.R,H=100*C/(q.r*R),c=i%C,r=i/C|0,v=(y,x)=>(x+y)%2?1:-1;
+ const edge=(x,y,X,Y,s)=>{const dx=X-x,dy=Y-y,p=(t,o)=>`${x+dx*t+dy*o*s},${y+dy*t-dx*o*s}`;
+  return s?`L${p(.36,0)}C${p(.46,.02)} ${p(.28,.2)} ${p(.5,.2)}C${p(.72,.2)} ${p(.54,.02)} ${p(.64,0)}L${X},${Y}`:`L${X},${Y}`};
+ const d='M0,0'+edge(0,0,100,0,r?-v(r-1,c):0)+edge(100,0,100,H,c<C-1?v(r,c+1):0)+edge(100,H,0,H,r<R-1?v(r,c):0)+edge(0,H,0,0,c?-v(r,c):0)+'Z';
+ return `<svg viewBox="-24 -24 148 ${H+48}"><clipPath id="${id}"><path d="${d}"/></clipPath><image href="${esc(q.img)}" x="${-c*100}" y="${-r*H}" width="${C*100}" height="${R*H}" preserveAspectRatio="none" clip-path="url(#${id})"/><path d="${d}" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.5"/></svg>`;
+}
+function pzView(q,s){
+ const n=q.C*q.R,H=q.r*q.R/q.C;if(ans.length!=n)ans=Array(n).fill(null);
+ if(s.correct)return `<img src="${esc(q.img)}" alt="pazl">`;
+ if(ord.length!=n)ord=mix([...Array(n).keys()]);
+ return `<div id="typed"><div>Joylandi: <b>${ans.filter(v=>v!=null).length}/${n}</b></div><div class="board2" style="grid-template-columns:repeat(${q.C},1fr);max-width:min(100%,${52*q.r}vh)">${q.ghost?`<img class="ghostimg" src="${esc(q.img)}" alt="">`:''}${ans.map((v,k)=>`<button data-k="${k}" ${v!=null?`data-drag="${v}" data-from="${k}"`:''} style="aspect-ratio:${H}">${v!=null?piece(q,v,'b'+k):''}</button>`).join('')}</div>
+ <div class="tray2">${ord.filter(i=>!ans.includes(i)).map(i=>`<button data-drag="${i}" class="${active===i?'on':''}" style="aspect-ratio:${H}" aria-label="bo‘lak">${piece(q,i,'t'+i)}</button>`).join('')}</div>${host||!s.me||s.me.sent?'':'<button class="go" id="send">Yuborish</button>'}</div>`;
+}
+function typed(q,s){
+ if(q.t=='memory')return memView(q,s);if(q.t=='puzzle')return pzView(q,s);
+ const n=q.c?.length||q.l.length,me=s.me,show=s.correct;if(ans.length!=n)ans=Array(n).fill(null);
+ const slot=(k,extra='',shape='')=>{const v=show?show[k]:ans[k];let cls=extra+(v!=null?' full':'')+(active===null&&!show&&ans.indexOf(null)===k?' next':'');
+  if(show&&me)cls+=ans[k]!=null&&q.o[ans[k]]===q.o[show[k]]?' good':' bad';
+  return `<button data-k="${k}" ${v!=null&&!show?`data-drag="${v}" data-from="${k}"`:''} class="${cls}${shape}">${v!=null?face(q.o[v]):extra?k+1:'…'}</button>`};
+ let h=q.t=='fill'?`<div class="box text">${clean(q.q).replace(/<b>___\((\d+)\)<\/b>/g,(_,k)=>slot(k-1,'gap'))}</div>`
+  :q.l.map((l,k)=>{const f=(show?show[k]:ans[k])!=null;return q.t=='match'
+   ?`<div class="jrow ${f?'joined':''} ${landed===k?'snap':''}" style="--h:${(k*67+195)%360};animation-delay:${k*.08}s"><div class="jl"><span>${face(l)}</span></div>${slot(k,'',' jr')}</div>`
+   :`<div class="slot"><span>${face(l)}</span>${slot(k)}</div>`}).join('');
+ if(!show){if(ord.length!=q.o.length)ord=mix(q.o.map((_,i)=>i));
+  h+=`<div class="pool">${ord.filter(i=>!ans.includes(i)).map(i=>`<button data-drag="${i}" class="${active===i?'on':''}${q.t=='match'?' jr':''}">${face(q.o[i])}</button>`).join('')}</div>`;
+  if(me&&!me.sent)h+=`<button class="go" id="send" ${ans.includes(null)?'disabled':''}>Yuborish</button>`}
+ return `<div id="typed">${h}</div>`;
+}
+let ord=[],active=null,landed=null;
+// sudrab qo'yish (barmoq va sichqoncha); bosish bilan ham ishlaydi
+function place(i,from,to){
+ if(to==null){if(from!=null){ans[from]=null;tone(300,0,.14,'sine')}return}
+ landed=to;setTimeout(()=>landed=null,500);
+ const old=ans[to];ans[to]=i;if(from!=null&&from!==to)ans[from]=old;tone(170,0,.08,'square',.1);tune([784,1175],.07,.14);navigator.vibrate?.(25);
+}
+function bindQ(q,s){
+ const box=document.getElementById('typed');if(!box||host||s.me.sent)return;
+ if(q.t=='memory')return bindGame(q,s);
+ const paint=()=>{const el=document.getElementById('typed');if(el){el.outerHTML=typed(q,s);bindQ(q,s);math()}};
+ box.onpointerdown=e=>{
+  const src=e.target.closest('[data-drag]'),slot=e.target.closest('[data-k]');if(!src&&!slot)return;e.preventDefault();
+  const i=src?+src.dataset.drag:null,from=src?.dataset.from!=null?+src.dataset.from:null,x=e.clientX,y=e.clientY;let fly=null,over=null;
+  const under=ev=>document.elementFromPoint(ev.clientX,ev.clientY)?.closest('#typed [data-k]');
+  const move=ev=>{if(i==null)return;if(!fly){if(Math.hypot(ev.clientX-x,ev.clientY-y)<7)return;
+     const b=src.getBoundingClientRect();fly=src.cloneNode(true);fly.className='qfly'+(q.t=='match'?' jr':'');tone(520,0,.06,'sine');fly.style.width=b.width+'px';fly.style.height=b.height+'px';document.body.append(fly);src.style.opacity=.25}
+    fly.style.left=ev.clientX+'px';fly.style.top=ev.clientY+'px';over?.classList.remove('over');over=under(ev);over?.classList.add('over')};
+  const end=ev=>{removeEventListener('pointermove',move);removeEventListener('pointerup',end);removeEventListener('pointercancel',end);
+   const dragged=!!fly;fly?.remove();if(ev.type=='pointercancel')return paint();
+   if(dragged){const t=under(ev);place(i,from,t?+t.dataset.k:null);active=null}
+   else if(slot){const k=+slot.dataset.k;if(active!=null){place(active,null,k);active=null}else if(ans[k]!=null)ans[k]=null}
+   else if(active===i)active=null;
+   else if(q.t=='puzzle')active=i;
+   else{const k=ans.indexOf(null);if(k>=0)place(i,null,k)}
+   paint()};
+  addEventListener('pointermove',move);addEventListener('pointerup',end);addEventListener('pointercancel',end);
+ };
+ const go=box.querySelector('#send');if(go)go.onclick=()=>{tune([660,990],.07,.1);submit(s,ans.map(v=>v??-1))};
+}
+// ===== o‘yin =====
 let scene='',Q=null,pickd=[],tests=[];
 const clean=h=>{const d=new DOMParser().parseFromString(String(h??''),'text/html');d.querySelectorAll('script,style,iframe,object,embed,link,meta,form,svg,math,base').forEach(e=>e.remove());
  d.body.querySelectorAll('*').forEach(e=>[...e.attributes].forEach(a=>{if(!['src','class','style','alt'].includes(a.name)||a.name=='src'&&!/^(data:image|https:)/.test(a.value))e.removeAttribute(a.name)}));return d.body.innerHTML};
@@ -43,10 +199,10 @@ const go=async(f,a)=>{try{await rpc(f,a)}catch(e){fail(e)}tick()};
 async function starter(){
  if(!tests.length)tests=(await rpc('lib_index')).tests||[];
  const box=$('start');if(!box)return;
- box.innerHTML=`<select id="test"><option value="">📚 Testni tanlang</option>${tests.map((t,i)=>`<option value="${i}">${esc(t.c+' · '+t.s+' · '+t.t)}</option>`).join('')}</select><select id="secs">${[45,60,90,120].map(v=>`<option value="${v}" ${v==60?'selected':''}>${v} soniya</option>`).join('')}</select><button class="go" id="play">▶ O‘yinni boshlash</button><div><small>Hozircha bir va ko‘p tanlovli savollar o‘ynaladi.</small></div>`;
+ box.innerHTML=`<select id="test"><option value="">📚 Testni tanlang</option>${tests.map((t,i)=>`<option value="${i}">${esc(t.c+' · '+t.s+' · '+t.t)}</option>`).join('')}</select><select id="secs">${[45,60,90,120].map(v=>`<option value="${v}" ${v==60?'selected':''}>${v} soniya</option>`).join('')}</select><button class="go" id="play">▶ O‘yinni boshlash</button><div><small>7 turdagi savol. Tanlangan vaqt murakkab turlarga 2–3 barobar beriladi.</small></div>`;
  $('play').onclick=async()=>{const t=tests[$('test').value];if(!t)return fail('Testni tanlang');
   try{const d=await rpc('lib_get_test',{p_cls:t.c,p_sub:t.s,p_test:t.t});
-   const qs=(d.questions||[]).filter(q=>q.options?.length>1&&!/data-zq|class="zq[a-z]-data"/.test(q.question)).map(q=>({q:q.question,o:q.options,c:[...new Set([].concat(q.correct).map(Number))].sort((a,b)=>a-b),m:q.type=='multiple'}));
+   const qs=(await Promise.all((d.questions||[]).map(games))).filter(Boolean);
    await go('sh_start',{p_code:code,p_qs:qs,p_secs:+$('secs').value})}catch(e){fail(e)}};
 }
 function wheel(s,spinning){
@@ -55,43 +211,72 @@ function wheel(s,spinning){
  const to=spinning?1800-(left.indexOf(s.idx)+.5)*a:0;
  return `<div class="wh"><b>▼</b><div class="disc" style="background:conic-gradient(${bg})" data-to="${to}">${left.map((q,k)=>`<i style="transform:rotate(${(k+.5)*a}deg)"><span>${q+1}</span></i>`).join('')}</div></div>`;
 }
+const view=s=>({phase:'q',idx:s.idx,me:{sent:!!s.mine&&s.done.includes(s.mine.grp)}});
+const answer=()=>Q.t=='memory'?[mem.miss,...mem.got]:ans.map(v=>v??-1);
+// murakkab turlar: har kim o'z variantini yuboradi, sardor istaganini olib tasdiqlaydi
+function typedPanel(s,sent){
+ const me=s.mine;if(sent){const q=$('qbox');if(q.innerHTML)q.innerHTML=''}
+ const act=$('act'),html=sent?'<div class="box lock">🔒 Guruhingiz javobi tasdiqlandi</div>':`<button id="prop">🗳 Variantimni yuborish</button>${me.cap?'<button class="go" id="conf">✔ Javobni tasdiqlash</button>':''}`;
+ if(act.dataset.h!==html){act.dataset.h=html;act.innerHTML=html;
+  if($('prop'))$('prop').onclick=()=>{tune([660,990],.07,.1);go('sh_say',{p_token:token,p_choice:answer()})};
+  if($('conf'))$('conf').onclick=()=>go('sh_confirm',{p_token:token,p_idx:s.idx,p_choice:answer()})}
+ const last={};s.chat.filter(x=>x.choice&&x.grp==me.grp&&x.pid!=me.id).forEach(x=>last[x.pid]=x);
+ const e=$('ideas'),list=sent?'':Object.values(last).map(x=>`<button data-take="${x.pid}">💡 ${esc(x.name)} varianti${me.cap&&Q.t!='memory'?'ni olish':''}</button>`).join('');
+ if(e.dataset.h!==list){e.dataset.h=list;e.innerHTML=list}
+ e.querySelectorAll('[data-take]').forEach(b=>b.onclick=()=>{const c=last[b.dataset.take].choice;
+  if(Q.t=='memory'){if(me.cap&&confirm('Shu natijani guruh javobi qilasizmi?'))go('sh_confirm',{p_token:token,p_idx:s.idx,p_choice:c});return}
+  ans=c.map(v=>v<0?null:v);$('typed').outerHTML=typed(Q,view(s));bindQ(Q,view(s));tone(880,0,.1);math()});
+}
+// bosqich o'zgarganda tovush va effekt
+function fx(s,w){
+ music(null);
+ if(w){let t=0;for(let i=0;i<26;i++){t+=.05+i*i*.0005;tone(520+i%2*180,t,.04,'square',.05)}}
+ else if(s.phase=='q'){tune([523,659,784],.09,.2);music([220,262,330,262,247,294,370,294],300)}
+ else if(s.phase=='reveal'){tune([523,659,784,1047],.11,.3)}
+ else if(s.phase=='end'){tune([523,523,523,698,880,784,880,1047],.18,.4,'triangle',.16);confetti();setTimeout(confetti,1800)}
+}
 function play(s){
  const me=s.mine,w=s.phase=='q'&&s.wait>0,sc=[s.phase,s.idx,w].join();
- if(s.q)Q={i:s.idx,...s.q};
- if(sc!=scene){scene=sc;if(!w&&s.phase=='q')pickd=[];
+ if(s.q&&(!Q||Q.i!=s.idx))Q={i:s.idx,...s.q};
+ if(sc!=scene){scene=sc;if(!w&&s.phase=='q'){pickd=[];ans=[];ord=[];active=null;mem={up:[],got:[],miss:0}}
+  fx(s,w);
   let h=`<div class="top"><b style="color:${C[(me?.grp||s.turn)-1]}">${me?me.grp+'-guruh':'Boshlovchi'} <span id="role"></span></b><b id="tm"></b></div>`;
   if(s.phase=='spin')h+=`<h2>${s.turn}-guruh navbati</h2>${wheel(s)}<button class="go" id="spin">🎡 AYLANTIRISH</button>`;
   else if(w)h+=`<h2>Baraban aylanyapti…</h2>${wheel(s,true)}`;
   else if(s.phase=='end'){const rank=s.scores.map((v,i)=>[v,i+1]).sort((a,b)=>b[0]-a[0]);
    h+=`<h1>🏆 Yakuniy natija</h1>${rank.map((r,i)=>`<div class="box rank" style="--c:${C[r[1]-1]};animation-delay:${(rank.length-i)*.7}s">${['🥇','🥈','🥉'][i]||i+1+'.'} <b>${r[1]}-guruh · ${r[0]} ball</b><div><small>${s.players.filter(p=>p.grp==r[1]).map(p=>esc(p.name)).join(', ')}</small></div></div>`).join('')}`}
+  else if(Q&&Q.t){const sent=me&&s.done.includes(me.grp);h+=(Q.t=='fill'?'':`<div class="q">${clean(Q.q)}</div>`)+(s.phase=='reveal'?typed(Q,{correct:s.correct}):`<div id="qbox">${sent?'':typed(Q,view(s))}</div><div id="act"></div><div id="ideas"></div>`)}
   else if(Q){h+=`<div class="q">${clean(Q.q)}</div><div class="opts">${Q.o.map((o,i)=>`<button data-o="${i}"><span>${String.fromCharCode(65+i)}) ${clean(o)}</span><em></em></button>`).join('')}</div><div id="act"></div>`}
   if(s.phase=='reveal')h+=`<div id="res"></div>`+(host?'<button class="go" id="next">Keyingisi ▶</button>':'');
   h+=`<div id="st" class="box"></div>`;
-  if(s.phase!='end')h+=`<div class="box chat"><b>💬 ${host?'Barcha guruhlar suhbati':'Guruh suhbati (faqat guruhingiz ko‘radi)'}</b><div id="log"></div>${me?`<div>${['👍 Roziman','✋ Shoshmang','💡 Aniq bilaman'].map(t=>`<button data-say="${t}">${t}</button>`).join('')}</div><input id="msg" maxlength="80" placeholder="Qisqa xabar"><button id="send">➤</button>`:''}</div>`;
+  if(s.phase!='end')h+=`<div class="box chat"><b>💬 ${host?'Barcha guruhlar suhbati':'Guruh suhbati (faqat guruhingiz ko‘radi)'}</b><div id="log"></div>${me?`<div>${['👍 Roziman','✋ Shoshmang','💡 Aniq bilaman'].map(t=>`<button data-say="${t}">${t}</button>`).join('')}</div><input id="msg" maxlength="80" placeholder="Qisqa xabar"><button id="csend">➤</button>`:''}</div>`;
   m.innerHTML=h;
   const d=m.querySelector('.disc');if(d&&w)requestAnimationFrame(()=>requestAnimationFrame(()=>d.style.transform=`rotate(${d.dataset.to}deg)`));
   if($('spin'))$('spin').onclick=()=>go('sh_spin',{p_code:code,p_token:token});
   if($('next'))$('next').onclick=()=>go('sh_next',{p_code:code});
   const say=t=>go('sh_say',{p_token:token,p_txt:t});
   m.querySelectorAll('[data-say]').forEach(b=>b.onclick=()=>say(b.dataset.say));
-  if($('send')){$('send').onclick=()=>{say($('msg').value);$('msg').value=''};$('msg').onkeydown=e=>{if(e.key=='Enter')$('send').click()}}
+  if($('csend')){$('csend').onclick=()=>{say($('msg').value);$('msg').value=''};$('msg').onkeydown=e=>{if(e.key=='Enter')$('csend').click()}}
   m.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{if(host||S.phase!='q'||S.done.includes(S.mine.grp))return;const i=+b.dataset.o;
    pickd=!Q.m?[i]:pickd.includes(i)?pickd.filter(x=>x!=i):[...pickd,i];play(S)});
-  window.MathJax?.typesetPromise?.([m]);
+  if(Q?.t&&s.phase=='q'&&!w)bindQ(Q,view(s));
+  math();
  }
  // har so'rovda faqat o'zgaradigan qismlar yangilanadi: yozayotgan matn yo'qolmaydi
  const set=(id,html)=>{const e=$(id);if(e&&e.dataset.h!==html){e.dataset.h=html;e.innerHTML=html;return e}};
- set('tm',s.phase=='q'&&!w?'⏱ '+Math.max(0,Math.ceil(s.left)):'');
+ const n=Math.max(0,Math.ceil(s.left)),t=$('tm');set('tm',s.phase=='q'&&!w?'⏱ '+n:'');if(t)t.classList.toggle('hot',n<=5);
+ if(s.phase=='q'&&!w&&n&&n<=5&&beep!=s.idx+':'+n){beep=s.idx+':'+n;tone(990,0,.12,'square',.07)}
  set('role',me?.cap?'· SARDOR ★':'');
  if($('spin'))$('spin').hidden=!(host||me?.cap&&me.grp==s.turn);
  const props={};s.chat.filter(x=>x.choice&&(!me||x.grp==me.grp)).forEach(x=>props[x.pid]=x.choice);
  const mineSent=me&&props[me.id],sent=me&&s.done.includes(me.grp);
  m.querySelectorAll('[data-o]').forEach(b=>{const i=+b.dataset.o,n=Object.values(props).filter(c=>c.includes(i)).length;
   b.className=s.correct?(s.correct.includes(i)?'yes':'dim'):pickd.includes(i)?'sel':'';b.querySelector('em').textContent=mineSent&&!s.correct?n+' ovoz':''});
- if(me&&s.phase=='q'&&!w){const e=set('act',sent?'<div class="box">🔒 Guruhingiz javobi tasdiqlandi</div>':`<button id="prop" ${pickd.length?'':'disabled'}>🗳 Taklif qilish</button>${me.cap?`<button class="go" id="conf" ${pickd.length?'':'disabled'}>✔ Javobni tasdiqlash</button>`:'<div><small>Javobni sardor tasdiqlaydi</small></div>'}`);
+ if(Q?.t&&me&&s.phase=='q'&&!w)typedPanel(s,sent);
+ else if(me&&s.phase=='q'&&!w){const e=set('act',sent?'<div class="box">🔒 Guruhingiz javobi tasdiqlandi</div>':`<button id="prop" ${pickd.length?'':'disabled'}>🗳 Taklif qilish</button>${me.cap?`<button class="go" id="conf" ${pickd.length?'':'disabled'}>✔ Javobni tasdiqlash</button>`:'<div><small>Javobni sardor tasdiqlaydi</small></div>'}`);
   if(e&&!sent){$('prop').onclick=()=>go('sh_say',{p_token:token,p_choice:pickd});if($('conf'))$('conf').onclick=()=>go('sh_confirm',{p_token:token,p_idx:s.idx,p_choice:pickd})}}
  set('st',s.scores.map((v,i)=>`<span class="p" style="border:2px solid ${C[i]}">${i+1}-guruh: <b>${v}</b>${s.phase=='q'&&s.done.includes(i+1)?' 🔒':''}</span>`).join(''));
- if(s.answers)set('res',s.answers.map((a,k)=>`<div class="box rank" style="--c:${C[a.grp-1]};animation-delay:${k*.5}s">${a.grp}-guruh: ${a.choice?.length?a.choice.map(i=>String.fromCharCode(65+i)).join(', '):'javob yo‘q'} <b class="${a.pts?'plus':''}">+${a.pts}</b></div>`).join(''));
+ if(s.answers)set('res',s.answers.map((a,k)=>`<div class="box rank" style="--c:${C[a.grp-1]};animation-delay:${k*.5}s">${a.grp}-guruh: ${!a.choice?.length?'javob yo‘q':Q?.t?'javob berildi':a.choice.map(i=>String.fromCharCode(65+i)).join(', ')} <b class="${a.pts?'plus':''}">+${a.pts}</b></div>`).join(''));
  const log=set('log',s.chat.filter(x=>x.txt).map(x=>`<div class="msg ${x.pid==me?.id?'own':''}"><small style="color:${C[x.grp-1]}">${host?x.grp+'-guruh · ':''}${esc(x.name)}</small> ${esc(x.txt)}${host?` <button data-del="${x.id}">×</button>`:''}</div>`).join(''));
  if(log){log.scrollTop=log.scrollHeight;log.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>go('sh_del',{p_code:code,p_id:+b.dataset.del}))}
 }
