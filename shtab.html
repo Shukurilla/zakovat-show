@@ -10,10 +10,18 @@ button,input,select{font:inherit;color:#fff;background:#10213d;border:1px solid 
 .fly{position:fixed;pointer-events:none;z-index:9;translate:-50% -50%;scale:1.1}@keyframes pop{from{opacity:0;transform:scale(.3) translateY(-40px)}}
 #qr{width:200px;margin:8px auto;padding:10px;background:#fff;border-radius:14px}#qr img,#qr canvas{width:100%!important}.code{font-size:40px;color:#ffe08a;letter-spacing:4px}
 .em button{font-size:24px}.em .on{outline:3px solid #ffe08a}
+.wh{position:relative;width:min(300px,80vw);aspect-ratio:1;margin:auto}.wh>b{position:absolute;left:50%;top:-6px;translate:-50% 0;z-index:2;color:#ffe08a;font-size:30px}
+.disc{width:100%;height:100%;border-radius:50%;border:6px solid #ffd84d;box-sizing:border-box;position:relative;transition:transform 4.2s cubic-bezier(.12,.7,.1,1)}.disc i{position:absolute;inset:0;font-style:normal}.disc i span{position:absolute;top:8px;left:50%;translate:-50% 0;font-size:13px}
+.top{display:flex;justify-content:space-between;font-size:20px}.q{background:#fff;color:#111c3a;border-radius:16px;padding:16px;margin:10px 0;overflow-x:auto}.q img{max-width:100%}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px}.opts button{display:flex;justify-content:space-between;align-items:center;margin:0;text-align:left;min-height:56px}.opts img{max-width:100%;max-height:90px}.opts .sel{border:3px solid #ffd84d}.opts .yes{background:#1f8a50;animation:pop .6s}.opts .dim{opacity:.35}button:disabled{opacity:.4}
+.rank{border-left:8px solid var(--c);animation:pop .6s both}.plus{color:#5be08f;font-size:22px}
+.chat{text-align:left}#log{max-height:200px;overflow-y:auto;margin:8px 0}.msg{background:#1b2a52;border-radius:12px;padding:6px 10px;margin:4px 0;width:fit-content;max-width:90%;overflow-wrap:anywhere}.msg.own{background:#4636c9;margin-left:auto}.msg button{padding:0 6px}#msg{width:60%}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style></head><body><main id="m"></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>MathJax={startup:{typeset:false}}</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js" async></script>
 <script>
 const sb=supabase.createClient('https://tdqxrkbvizgwkmooixgt.supabase.co','sb_publishable_2o0mlV4D7DypEH6n7SHYFw_Lobgvuwk');
 const P=new URLSearchParams(location.search),m=document.getElementById('m');
@@ -27,6 +35,66 @@ const url=()=>location.origin+location.pathname+'?code='+code;
 const act=async(p_action,p_id,p_value)=>{try{await rpc('sh_host',{p_code:code,p_action,p_id,p_value})}catch(e){fail(e)}tick()};
 const card=p=>`<span class="p ${S.me?.id==p.id?'me':''} ${sel==p.id?'sel':''} ${host&&p.agreed===false&&p.reason!='rad'?'obj':''} ${host?'drag':''}" data-id="${p.id}">${esc(p.av)} ${esc(p.name)}${p.cap?' 👑':''}${host&&p.agreed===false&&p.reason!='rad'?' ✋':''}${host?'<button data-kick="1" aria-label="chiqarish">×</button>':''}</span>`;
 
+// ===== 2-bosqich: o'yin =====
+let scene='',Q=null,pickd=[],tests=[];
+const clean=h=>{const d=new DOMParser().parseFromString(String(h??''),'text/html');d.querySelectorAll('script,style,iframe,object,embed,link,meta,form,svg,math,base').forEach(e=>e.remove());
+ d.body.querySelectorAll('*').forEach(e=>[...e.attributes].forEach(a=>{if(!['src','class','style','alt'].includes(a.name)||a.name=='src'&&!/^(data:image|https:)/.test(a.value))e.removeAttribute(a.name)}));return d.body.innerHTML};
+const go=async(f,a)=>{try{await rpc(f,a)}catch(e){fail(e)}tick()};
+async function starter(){
+ if(!tests.length)tests=(await rpc('lib_index')).tests||[];
+ const box=$('start');if(!box)return;
+ box.innerHTML=`<select id="test"><option value="">📚 Testni tanlang</option>${tests.map((t,i)=>`<option value="${i}">${esc(t.c+' · '+t.s+' · '+t.t)}</option>`).join('')}</select><select id="secs">${[45,60,90,120].map(v=>`<option value="${v}" ${v==60?'selected':''}>${v} soniya</option>`).join('')}</select><button class="go" id="play">▶ O‘yinni boshlash</button><div><small>Hozircha bir va ko‘p tanlovli savollar o‘ynaladi.</small></div>`;
+ $('play').onclick=async()=>{const t=tests[$('test').value];if(!t)return fail('Testni tanlang');
+  try{const d=await rpc('lib_get_test',{p_cls:t.c,p_sub:t.s,p_test:t.t});
+   const qs=(d.questions||[]).filter(q=>q.options?.length>1&&!/data-zq|class="zq[a-z]-data"/.test(q.question)).map(q=>({q:q.question,o:q.options,c:[...new Set([].concat(q.correct).map(Number))].sort((a,b)=>a-b),m:q.type=='multiple'}));
+   await go('sh_start',{p_code:code,p_qs:qs,p_secs:+$('secs').value})}catch(e){fail(e)}};
+}
+function wheel(s,spinning){
+ const left=[...Array(s.n).keys()].filter(i=>!s.used.includes(i)||spinning&&i==s.idx),a=360/left.length;
+ const bg=left.map((_,k)=>`${C[k%6]} ${k*a}deg ${(k+1)*a}deg`).join();
+ const to=spinning?1800-(left.indexOf(s.idx)+.5)*a:0;
+ return `<div class="wh"><b>▼</b><div class="disc" style="background:conic-gradient(${bg})" data-to="${to}">${left.map((q,k)=>`<i style="transform:rotate(${(k+.5)*a}deg)"><span>${q+1}</span></i>`).join('')}</div></div>`;
+}
+function play(s){
+ const me=s.mine,w=s.phase=='q'&&s.wait>0,sc=[s.phase,s.idx,w].join();
+ if(s.q)Q={i:s.idx,...s.q};
+ if(sc!=scene){scene=sc;if(!w&&s.phase=='q')pickd=[];
+  let h=`<div class="top"><b style="color:${C[(me?.grp||s.turn)-1]}">${me?me.grp+'-guruh':'Boshlovchi'} <span id="role"></span></b><b id="tm"></b></div>`;
+  if(s.phase=='spin')h+=`<h2>${s.turn}-guruh navbati</h2>${wheel(s)}<button class="go" id="spin">🎡 AYLANTIRISH</button>`;
+  else if(w)h+=`<h2>Baraban aylanyapti…</h2>${wheel(s,true)}`;
+  else if(s.phase=='end'){const rank=s.scores.map((v,i)=>[v,i+1]).sort((a,b)=>b[0]-a[0]);
+   h+=`<h1>🏆 Yakuniy natija</h1>${rank.map((r,i)=>`<div class="box rank" style="--c:${C[r[1]-1]};animation-delay:${(rank.length-i)*.7}s">${['🥇','🥈','🥉'][i]||i+1+'.'} <b>${r[1]}-guruh · ${r[0]} ball</b><div><small>${s.players.filter(p=>p.grp==r[1]).map(p=>esc(p.name)).join(', ')}</small></div></div>`).join('')}`}
+  else if(Q){h+=`<div class="q">${clean(Q.q)}</div><div class="opts">${Q.o.map((o,i)=>`<button data-o="${i}"><span>${String.fromCharCode(65+i)}) ${clean(o)}</span><em></em></button>`).join('')}</div><div id="act"></div>`}
+  if(s.phase=='reveal')h+=`<div id="res"></div>`+(host?'<button class="go" id="next">Keyingisi ▶</button>':'');
+  h+=`<div id="st" class="box"></div>`;
+  if(s.phase!='end')h+=`<div class="box chat"><b>💬 ${host?'Barcha guruhlar suhbati':'Guruh suhbati (faqat guruhingiz ko‘radi)'}</b><div id="log"></div>${me?`<div>${['👍 Roziman','✋ Shoshmang','💡 Aniq bilaman'].map(t=>`<button data-say="${t}">${t}</button>`).join('')}</div><input id="msg" maxlength="80" placeholder="Qisqa xabar"><button id="send">➤</button>`:''}</div>`;
+  m.innerHTML=h;
+  const d=m.querySelector('.disc');if(d&&w)requestAnimationFrame(()=>requestAnimationFrame(()=>d.style.transform=`rotate(${d.dataset.to}deg)`));
+  if($('spin'))$('spin').onclick=()=>go('sh_spin',{p_code:code,p_token:token});
+  if($('next'))$('next').onclick=()=>go('sh_next',{p_code:code});
+  const say=t=>go('sh_say',{p_token:token,p_txt:t});
+  m.querySelectorAll('[data-say]').forEach(b=>b.onclick=()=>say(b.dataset.say));
+  if($('send')){$('send').onclick=()=>{say($('msg').value);$('msg').value=''};$('msg').onkeydown=e=>{if(e.key=='Enter')$('send').click()}}
+  m.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{if(host||S.phase!='q'||S.done.includes(S.mine.grp))return;const i=+b.dataset.o;
+   pickd=!Q.m?[i]:pickd.includes(i)?pickd.filter(x=>x!=i):[...pickd,i];play(S)});
+  window.MathJax?.typesetPromise?.([m]);
+ }
+ // har so'rovda faqat o'zgaradigan qismlar yangilanadi: yozayotgan matn yo'qolmaydi
+ const set=(id,html)=>{const e=$(id);if(e&&e.dataset.h!==html){e.dataset.h=html;e.innerHTML=html;return e}};
+ set('tm',s.phase=='q'&&!w?'⏱ '+Math.max(0,Math.ceil(s.left)):'');
+ set('role',me?.cap?'· SARDOR ★':'');
+ if($('spin'))$('spin').hidden=!(host||me?.cap&&me.grp==s.turn);
+ const props={};s.chat.filter(x=>x.choice&&(!me||x.grp==me.grp)).forEach(x=>props[x.pid]=x.choice);
+ const mineSent=me&&props[me.id],sent=me&&s.done.includes(me.grp);
+ m.querySelectorAll('[data-o]').forEach(b=>{const i=+b.dataset.o,n=Object.values(props).filter(c=>c.includes(i)).length;
+  b.className=s.correct?(s.correct.includes(i)?'yes':'dim'):pickd.includes(i)?'sel':'';b.querySelector('em').textContent=mineSent&&!s.correct?n+' ovoz':''});
+ if(me&&s.phase=='q'&&!w){const e=set('act',sent?'<div class="box">🔒 Guruhingiz javobi tasdiqlandi</div>':`<button id="prop" ${pickd.length?'':'disabled'}>🗳 Taklif qilish</button>${me.cap?`<button class="go" id="conf" ${pickd.length?'':'disabled'}>✔ Javobni tasdiqlash</button>`:'<div><small>Javobni sardor tasdiqlaydi</small></div>'}`);
+  if(e&&!sent){$('prop').onclick=()=>go('sh_say',{p_token:token,p_choice:pickd});if($('conf'))$('conf').onclick=()=>go('sh_confirm',{p_token:token,p_idx:s.idx,p_choice:pickd})}}
+ set('st',s.scores.map((v,i)=>`<span class="p" style="border:2px solid ${C[i]}">${i+1}-guruh: <b>${v}</b>${s.phase=='q'&&s.done.includes(i+1)?' 🔒':''}</span>`).join(''));
+ if(s.answers)set('res',s.answers.map((a,k)=>`<div class="box rank" style="--c:${C[a.grp-1]};animation-delay:${k*.5}s">${a.grp}-guruh: ${a.choice?.length?a.choice.map(i=>String.fromCharCode(65+i)).join(', '):'javob yo‘q'} <b class="${a.pts?'plus':''}">+${a.pts}</b></div>`).join(''));
+ const log=set('log',s.chat.filter(x=>x.txt).map(x=>`<div class="msg ${x.pid==me?.id?'own':''}"><small style="color:${C[x.grp-1]}">${host?x.grp+'-guruh · ':''}${esc(x.name)}</small> ${esc(x.txt)}${host?` <button data-del="${x.id}">×</button>`:''}</div>`).join(''));
+ if(log){log.scrollTop=log.scrollHeight;log.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>go('sh_del',{p_code:code,p_id:+b.dataset.del}))}
+}
 function draw(){
  const s=S,ps=s.players,grouped=s.phase!='lobby';
  const sizes=Array.from({length:s.groups},(_,i)=>ps.filter(p=>p.grp==i+1).length);
@@ -43,8 +111,9 @@ function draw(){
  }else if(grouped){
   h+=`<div class="box">${s.phase=='locked'?'🔒 Guruhlar tasdiqlandi. O‘yin tez orada boshlanadi!':s.me.reason=='rad'?'Guruhingiz o‘zgarmadi. Omad!':s.me.agreed===false?'✋ E’tirozingiz boshlovchiga yuborildi.':'Boshlovchi tasdiqlashini kuting.'}</div>`;
  }else h+=`<div class="box">Qo‘shildingiz! Guruhlar tuzilishini kuting. Qatnashchilar: ${ps.length}</div>`;
+ if(host&&s.phase=='locked')h+='<div class="box" id="start">Yuklanmoqda…</div>';
  h+=grouped?`<div class="grid">${sizes.map((n,i)=>`<div class="box team" data-g="${i+1}" style="--c:${C[i]}"><h3>${i+1}-guruh · ${n}</h3>${ps.filter(p=>p.grp==i+1).map(card).join('')}</div>`).join('')}</div>`:ps.map(card).join('');
- m.innerHTML=h;bind();
+ m.innerHTML=h;bind();if($('start'))starter().catch(fail);
 }
 function bind(){
  const q=s=>m.querySelectorAll(s);
@@ -86,9 +155,10 @@ m.addEventListener('pointerdown',e=>{
 });
 async function tick(){
  clearTimeout(tick.t);
- try{const s=await rpc('sh_state',{p_code:code,p_token:token});
+ try{const s=await rpc('sh_play',{p_code:code,p_token:token,p_have:Q?Q.i:-1});
   if(!s){if(!host){localStorage.removeItem('sh_'+code);return join()}m.innerHTML='<div class="box">O‘yin topilmadi.</div>';return}
-  S=s;const k=JSON.stringify({...s,left:s.left>0})+sel;
+  S=s;if(!['lobby','consent','locked'].includes(s.phase)){play(s);tick.t=setTimeout(tick,1300);return}
+  const k=JSON.stringify([s.title,s.phase,s.groups,s.left>0,s.me,s.players,sel]);
   if(k!=last&&!drag){last=k;if(host&&s.phase!='lobby'&&!tick.g){G=s.groups;tick.g=1}draw()}
   if($('tm'))$('tm').textContent=s.left>0?'⏱ '+s.left:'';
  }catch(e){console.warn(e)}
