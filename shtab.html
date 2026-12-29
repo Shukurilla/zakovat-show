@@ -74,7 +74,12 @@ button:active{transform:scale(.95)}@keyframes rise{from{opacity:0;transform:tran
 .mb{font-size:12px!important;padding:4px 9px!important;margin:0!important;border-radius:99px!important;opacity:.45}.mb.live{opacity:1;border-color:#5be08f;box-shadow:0 0 9px #5be08f99}.mb.cap{background:#5a4310}.mb.me{outline:2px solid #ffd84d}.mb.back{opacity:1;background:#d3a83a;color:#2b1b00}.who{display:flex;flex-wrap:wrap;gap:5px}
 .sc{display:flex;justify-content:space-between;align-items:center;margin:5px 0;padding:6px 12px;gap:8px;border-radius:14px;background:#0f1f3a;border-left:9px solid var(--c);font-size:18px;animation:rise .4s both}.sc b,.step strong{font-variant-numeric:tabular-nums}.sc b{font-size:34px;color:#ffe08a;min-width:2.6em;text-align:right}.sc span{white-space:nowrap}.sc em{margin-left:auto;margin-right:12px;font-style:normal;font-size:15px;text-align:right;animation:pop .5s 2.9s both}.sc em .plus{font-size:19px}.won{animation:pop .5s}
 #board:not(:empty)~#st{display:none}
-@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+#cut{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;pointer-events:none;background:linear-gradient(115deg,#070d1c 35%,var(--c) 50%,#070d1c 65%);background-color:#070d1c;animation:wipe 1.7s cubic-bezier(.7,0,.25,1) both}
+#cut div{display:flex;flex-direction:column;align-items:center;gap:8px;padding:22px 34px;border-radius:24px;background:#070d1ce8;border:3px solid var(--c);text-align:center;font-size:30px;animation:title 1.5s both}#cut span{font-size:74px;animation:roll 1.3s ease-out both}
+@keyframes wipe{0%{clip-path:polygon(0 0,0 0,-30% 100%,-30% 100%)}28%,70%{clip-path:polygon(0 0,135% 0,105% 100%,-30% 100%)}100%{clip-path:polygon(135% 0,135% 0,105% 100%,105% 100%)}}
+@keyframes title{0%,12%{opacity:0;transform:scale(.4)}35%,75%{opacity:1;transform:scale(1)}100%{opacity:0;transform:translateX(60vw)}}@keyframes roll{from{transform:rotate(-360deg)}}
+.wh.enter{animation:fly 1s 1.15s cubic-bezier(.25,1.5,.45,1) both}@keyframes fly{from{opacity:0;transform:scale(.2) rotate(-240deg) translateY(120px)}}
+@media(prefers-reduced-motion:reduce){#cut{display:none}*{animation:none!important}}
 </style></head><body><main id="m"></main><div id="over" hidden></div><button id="snd" aria-label="Ovoz">🔊</button><button id="auto" hidden></button>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -384,6 +389,16 @@ function panel(id,list,cap){const e=$(id);if(!e)return;
  const h=list.map(p=>`<div class="prop ${cap?'can':''}" ${cap?`role="button" tabindex="0" data-pr="${p.id}"`:''}><b>💡 ${esc(p.name)}</b>${desc(p.choice,p.id)}${cap?'<em>Bosib tanlang</em>':''}</div>`).join('');
  if(e.dataset.h===h)return;e.dataset.h=h;e.innerHTML=h;
  e.querySelectorAll('[data-pr]').forEach(x=>x.onclick=()=>take(list.find(p=>p.id==x.dataset.pr).choice));math()}
+// kadr almashishi: guruh rangidagi parda o'tadi, ortidan baraban "uchib" kiradi
+function whoosh(){if(mute||!ac||ac.state!='running')return;const len=1.1,b=ac.createBuffer(1,ac.sampleRate*len,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+ const n=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),t=ac.currentTime;n.buffer=b;f.type='bandpass';f.Q.value=1.4;f.frequency.setValueAtTime(250,t);f.frequency.exponentialRampToValueAtTime(3200,t+.55);f.frequency.exponentialRampToValueAtTime(400,t+len);
+ g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.3,t+.5);g.gain.exponentialRampToValueAtTime(.001,t+len);n.connect(f).connect(g).connect(ac.destination);n.start()}
+function scenecut(s){
+ document.getElementById('cut')?.remove();const d=document.createElement('div');d.id='cut';d.style.setProperty('--c',C[s.turn-1]);
+ d.innerHTML=`<div><span>🎡</span><b>${s.turn}-guruh navbati</b></div>`;document.body.append(d);setTimeout(()=>d.remove(),1700);
+ m.querySelector('.wh')?.classList.add('enter');window.scrollTo(0,0);
+ whoosh();setTimeout(()=>tune([392,523,659,784],.09,.28,'triangle',.14),750);
+}
 function play(s){
  const me=s.mine,w=s.phase=='q'&&s.wait>0,sc=[s.phase,s.idx,w].join();
  if(s.q&&(!Q||Q.i!=s.idx))Q={i:s.idx,...s.q};
@@ -401,6 +416,7 @@ function play(s){
   else if(s.phase!='end')h+=`<div class="box chat"><b>💬 ${host?'Barcha guruhlar suhbati':'Guruh suhbati (faqat guruhingiz ko‘radi)'}</b><div id="ros" class="ros"></div><div id="pl" class="props"></div><div id="log"></div>${me?`<div>${['👍 Roziman','✋ Shoshmang','💡 Aniq bilaman'].map(t=>`<button data-say="${t}">${t}</button>`).join('')}</div><input id="msg" maxlength="80" placeholder="Qisqa xabar"><button id="csend">➤</button>`:''}</div>`;
   m.innerHTML=h;
   if($('again'))$('again').onclick=()=>{m.querySelectorAll('.pl').forEach(e=>{e.style.animation='none';e.offsetHeight;e.style.animation=''});ceremony()};
+  if(s.phase=='spin')scenecut(s);
   const d=m.querySelector('.disc');if(d&&w){requestAnimationFrame(()=>requestAnimationFrame(()=>d.style.transform=`rotate(${d.dataset.to}deg)`));
    setTimeout(()=>{const t=$('hub');if(t){t.textContent=s.idx+1;t.classList.add('won');$('m').querySelector('.wh').classList.remove('run');tune([784,1047,1319],.08,.25)}},4300)}
   if($('spin'))$('spin').onclick=()=>go('sh_spin',{p_code:code,p_token:token});
