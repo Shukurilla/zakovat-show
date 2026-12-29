@@ -72,7 +72,7 @@ button:active{transform:scale(.95)}@keyframes rise{from{opacity:0;transform:tran
 @media(max-width:520px){.qc{flex-wrap:wrap}.qc .txt{flex-basis:70%}.stp{margin-left:48px}.mv{flex-direction:row;margin-left:auto}}
 .ros{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:6px 0;padding-bottom:8px;border-bottom:1px solid #ffffff1a}.ros small,.who small{opacity:.6;font-size:11px;width:100%}
 .mb{font-size:12px!important;padding:4px 9px!important;margin:0!important;border-radius:99px!important;opacity:.45}.mb.live{opacity:1;border-color:#5be08f;box-shadow:0 0 9px #5be08f99}.mb.cap{background:#5a4310}.mb.me{outline:2px solid #ffd84d}.mb.back{opacity:1;background:#d3a83a;color:#2b1b00}.who{display:flex;flex-wrap:wrap;gap:5px}
-.sc{display:flex;justify-content:space-between;align-items:center;margin:8px 0;padding:12px 18px;border-radius:16px;background:#0f1f3a;border-left:9px solid var(--c);font-size:20px;animation:rise .4s both}.sc b,.step strong{font-variant-numeric:tabular-nums}.sc b{font-size:40px;color:#ffe08a}.won{animation:pop .5s}
+.sc{display:flex;justify-content:space-between;align-items:center;margin:5px 0;padding:6px 12px;gap:8px;border-radius:14px;background:#0f1f3a;border-left:9px solid var(--c);font-size:18px;animation:rise .4s both}.sc b,.step strong{font-variant-numeric:tabular-nums}.sc b{font-size:34px;color:#ffe08a;min-width:2.6em;text-align:right}.sc span{white-space:nowrap}.sc em{margin-left:auto;margin-right:12px;font-style:normal;font-size:15px;text-align:right;animation:pop .5s 2.9s both}.sc em .plus{font-size:19px}.won{animation:pop .5s}
 #board:not(:empty)~#st{display:none}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style></head><body><main id="m"></main><div id="over" hidden></div><button id="snd" aria-label="Ovoz">🔊</button><button id="auto" hidden></button>
@@ -320,9 +320,13 @@ function countUp(el,to,delay){el.textContent='0';let last=0;setTimeout(()=>{cons
   const step=now=>{if(!el.isConnected)return;const k=Math.min(1,(now-t0)/2200),v=Math.round(to*(1-Math.pow(1-k,3)));el.textContent=v;
    if(k<1&&now-last>75){last=now;tone(380+k*900,0,.05,'square',.05)}
    if(k<1)requestAnimationFrame(step);else{el.textContent=to;el.classList.add('won');tune([784,1047,1319],.07,.22)}};requestAnimationFrame(step)},delay)}
+// shu savoldagi javob va ball: ✅ to'liq, 🟡 qisman, ❌ xato
+function round(s,g){const a=(s.answers||[]).find(x=>x.grp==g),got=a?.choice?.some(v=>v>=0),p=a?.pts||0;
+ const letters=got&&!Q?.t?a.choice.map(i=>String.fromCharCode(65+i)).join(', '):'';
+ return `<em>${!got?'⌛ javob yo‘q':(p>=100?'✅':p?'🟡':'❌')+(letters?' '+letters:'')} <strong class="${p?'plus':''}">+${p}</strong></em>`}
 function scoreboard(s){const e=$('board');if(!e||e.dataset.i==s.idx)return;e.dataset.i=s.idx;
  const rank=s.scores.map((v,i)=>[v,i+1]).sort((a,b)=>b[0]-a[0]);
- e.innerHTML=rank.map((r,i)=>`<div class="sc" style="--c:${C[r[1]-1]};animation-delay:${i*.15}s"><span>${['🥇','🥈','🥉'][i]||i+1+'.'} ${r[1]}-guruh</span><b data-n="${r[0]}">0</b></div>`).join('');
+ e.innerHTML=rank.map((r,i)=>`<div class="sc" style="--c:${C[r[1]-1]};animation-delay:${i*.15}s"><span>${['🥇','🥈','🥉'][i]||i+1+'.'} ${r[1]}-guruh</span>${round(s,r[1])}<b data-n="${r[0]}">0</b></div>`).join('');
  e.querySelectorAll('[data-n]').forEach((b,i)=>countUp(b,+b.dataset.n,700+i*250))}
 function extras(s){
  const set=(id,h)=>{const e=$(id);if(e&&e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h;return e}};
@@ -391,7 +395,7 @@ function play(s){
   else if(s.phase=='end'){h+=podium(s)}
   else if(Q&&Q.t){const sent=me&&s.done.includes(me.grp);h+=(Q.t=='fill'?'':`<div class="q">${clean(Q.q)}</div>`)+(s.phase=='reveal'?typed(Q,{correct:s.correct}):`<div id="qbox">${sent?'':typed(Q,view(s))}</div><div id="act"></div><div id="ideas"></div>`)}
   else if(Q){h+=`<div class="q">${clean(Q.q)}</div><div class="opts">${Q.o.map((o,i)=>`<button data-o="${i}"><span>${String.fromCharCode(65+i)}) ${clean(o)}</span><em></em></button>`).join('')}</div><div id="act"></div>`}
-  if(s.phase=='reveal')h+=`<div id="res"></div><div id="board"></div>`+(host?'<button class="go" id="next">Keyingisi ▶</button>':'');
+  if(s.phase=='reveal')h+=`<div id="board"></div>`+(host?'<button class="go" id="next">Keyingisi ▶</button>':'');
   h+=`<div id="ctl"></div><div id="st" class="box"></div>`;
   if(s.phase!='end'&&host)h+=`<div class="grid">${s.scores.map((v,i)=>`<div class="box team chat" style="--c:${C[i]}"><h3>${i+1}-guruh</h3><div class="who" id="who${i+1}"></div><button data-calm="${i+1}">🤫 Tinchlik</button><button data-hurry="${i+1}">⏰ Vaqt tugayapti</button><div class="props" id="pl${i+1}"></div><div class="log" id="log${i+1}"></div></div>`).join('')}</div>`;
   else if(s.phase!='end')h+=`<div class="box chat"><b>💬 ${host?'Barcha guruhlar suhbati':'Guruh suhbati (faqat guruhingiz ko‘radi)'}</b><div id="ros" class="ros"></div><div id="pl" class="props"></div><div id="log"></div>${me?`<div>${['👍 Roziman','✋ Shoshmang','💡 Aniq bilaman'].map(t=>`<button data-say="${t}">${t}</button>`).join('')}</div><input id="msg" maxlength="80" placeholder="Qisqa xabar"><button id="csend">➤</button>`:''}</div>`;
@@ -423,7 +427,6 @@ function play(s){
  else if(me&&s.phase=='q'&&!w){const e=set('act',sent?'<div class="box">🔒 Guruhingiz javobi tasdiqlandi</div>':`<button id="prop" ${pickd.length?'':'disabled'}>🗳 Taklif qilish</button>${me.cap?`<button class="go" id="conf" ${pickd.length?'':'disabled'}>✔ Javobni tasdiqlash</button>`:'<div><small>Javobni sardor tasdiqlaydi</small></div>'}`);
   if(e&&!sent){$('prop').onclick=()=>go('sh_say',{p_token:token,p_choice:[...pickd].sort((a,b)=>a-b)});if($('conf'))$('conf').onclick=()=>go('sh_confirm',{p_token:token,p_idx:s.idx,p_choice:pickd})}}
  set('st',s.scores.map((v,i)=>`<span class="p" style="border:2px solid ${C[i]}">${i+1}-guruh: <b>${v}</b>${s.phase=='q'&&s.done.includes(i+1)?' 🔒':''}</span>`).join(''));
- if(s.answers)set('res',s.answers.map((a,k)=>`<div class="box rank" style="--c:${C[a.grp-1]};animation-delay:${k*.5}s">${a.grp}-guruh: ${!a.choice?.length?'javob yo‘q':Q?.t?'javob berildi':a.choice.map(i=>String.fromCharCode(65+i)).join(', ')} <b class="${a.pts?'plus':''}">+${a.pts}</b></div>`).join(''));
  const log=set('log',s.chat.filter(x=>x.txt).map(x=>`<div class="msg ${x.pid==me?.id?'own':''}"><small style="color:${C[x.grp-1]}">${host?x.grp+'-guruh · ':''}${esc(x.name)}</small> ${esc(x.txt)}${host?` <button data-del="${x.id}">×</button>`:''}</div>`).join(''));
  if(log){log.scrollTop=log.scrollHeight;log.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>go('sh_del',{p_code:code,p_id:+b.dataset.del}))}
 }
