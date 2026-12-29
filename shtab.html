@@ -88,6 +88,7 @@ button:active{transform:scale(.95)}@keyframes rise{from{opacity:0;transform:tran
 #m .opts button>span{flex:1;min-width:0}#m .opts em{font-size:15px;background:#0005;border-radius:99px;padding:2px 10px;font-style:normal;white-space:nowrap}#m .opts em:empty{display:none}
 #m .opts button.sel{border-color:#fff;transform:scale(1.02);filter:brightness(1.15)}#m .opts button.yes{border-color:#ffe08a;filter:brightness(1.15);animation:pop .6s 2}#m .opts button.dim{opacity:.28;filter:grayscale(.6)}
 #m #typed .slot button,#m #typed .jrow button,#m #typed .pool button,#m #typed .jl{font-weight:900;overflow-wrap:anywhere;line-height:1.25}
+.rnd{font-size:34px;letter-spacing:3px;color:#ffe08a;margin:8px 0}#cut b{font-size:44px;letter-spacing:4px}.final{display:block;margin-top:6px;font-size:.6em;letter-spacing:2px;color:#ff7b8a;animation:pop .6s 6}
 @media(prefers-reduced-motion:reduce){#cut{display:none}*{animation:none!important}}
 </style></head><body><main id="m"></main><div id="over" hidden></div><button id="snd" aria-label="Ovoz">🔊</button><button id="auto" hidden></button>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -290,17 +291,17 @@ function wheel(s,spinning){
  <path class="ptr" d="M89 1h22L100 27Z" fill="url(#gold)" stroke="#14213d" stroke-width="2"/></svg></div>`;
 }
 // boshlovchi uchun avto rejim: aylantirish va keyingi savol o'zi bosiladi
-let auto=localStorage.getItem('sh_auto')!='0',due=0,dueKey='';
+let auto=localStorage.getItem('sh_auto2')!='0',due=0,dueKey='';
 function autoRun(s){
  const b=$('auto');b.hidden=!host||s.phase=='end';
  // natija: sanash tugagach ~1,2 soniyadan keyin davom etadi
- const wait=s.paused?0:{spin:2.5,reveal:.4+(s.groups-1)*.2+1.6+1.2}[s.phase],key=s.phase+s.idx;
+ const wait=s.paused?0:{spin:2.5,reveal:.4+(s.groups-1)*.2+1.6+1}[s.phase],key=s.phase+s.idx;
  if(key!=dueKey){dueKey=key;due=0;if(wait)setTimeout(()=>{if(S&&S.phase+S.idx==key)autoRun(S)},wait*1000+60)}
  let t='';
  if(auto&&host&&wait){due=due||Date.now()+wait*1000;const n=Math.ceil((due-Date.now())/1000);t=` · ${Math.max(0,n)}`;
   if(n<=0){due=Date.now()+5000;go(s.phase=='spin'?'sh_spin':'sh_next',{p_code:code})}}else due=0;
  b.textContent=auto?'⏩ Avto: yoqilgan'+t:'▶ Avto: o‘chiq';
- b.onclick=()=>{auto=!auto;due=0;localStorage.setItem('sh_auto',auto?1:0);autoRun(S)};
+ b.onclick=()=>{auto=!auto;due=0;localStorage.setItem('sh_auto2',auto?1:0);autoRun(S)};
 }
 const view=s=>({phase:'q',idx:s.idx,me:{sent:!!s.mine&&s.done.includes(s.mine.grp)}});
 const answer=()=>Q.t=='memory'?[mem.miss,...mem.got]:ans.map(v=>v??-1);
@@ -403,9 +404,12 @@ function panel(id,list,cap){const e=$(id);if(!e)return;
 function whoosh(){if(mute||!ac||ac.state!='running')return;const len=1.1,b=ac.createBuffer(1,ac.sampleRate*len,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
  const n=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),t=ac.currentTime;n.buffer=b;f.type='bandpass';f.Q.value=1.4;f.frequency.setValueAtTime(250,t);f.frequency.exponentialRampToValueAtTime(3200,t+.55);f.frequency.exponentialRampToValueAtTime(400,t+len);
  g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.3,t+.5);g.gain.exponentialRampToValueAtTime(.001,t+len);n.connect(f).connect(g).connect(ac.destination);n.start()}
+// raund: nechanchi savol o'ynalayotgani; oxirgisi alohida e'lon qilinadi
+function roundTitle(s){const total=Math.floor(s.n/s.groups)*s.groups,n=s.used.length+(s.phase=='spin'?1:0);
+ return `${n}-RAUND`+(n>=total?'<small class="final">🔥 OXIRGI O‘YIN</small>':'')}
 function scenecut(s){
  document.getElementById('cut')?.remove();const d=document.createElement('div');d.id='cut';d.style.setProperty('--c',C[s.turn-1]);
- d.innerHTML=`<div><span>🎡</span><b>${s.turn}-guruh navbati</b></div>`;document.body.append(d);setTimeout(()=>d.remove(),1700);
+ d.innerHTML=`<div><span>🎡</span><b>${roundTitle(s)}</b></div>`;document.body.append(d);setTimeout(()=>d.remove(),1700);
  m.querySelector('.wh')?.classList.add('enter');window.scrollTo(0,0);
  whoosh();setTimeout(()=>tune([392,523,659,784],.09,.28,'triangle',.14),750);
 }
@@ -422,8 +426,8 @@ function play(s){
  if(sc!=scene){scene=sc;if(!w&&s.phase=='q'){pickd=[];ans=[];ord=[];active=null;mem={up:[],got:[],miss:0}}
   fx(s,w);
   let h=`<div class="top"><b style="color:${C[(me?.grp||s.turn)-1]}">${me?me.grp+'-guruh':'Boshlovchi'} <span id="role"></span></b><b id="tm"></b></div>`;
-  if(s.phase=='spin')h+=`<h2>${s.turn}-guruh navbati</h2>${wheel(s)}<button class="go" id="spin">🎡 AYLANTIRISH</button>`;
-  else if(w)h+=`<h2>Baraban aylanyapti…</h2>${wheel(s,true)}`;
+  if(s.phase=='spin')h+=`<h2 class="rnd">${roundTitle(s)}</h2>${wheel(s)}<button class="go" id="spin">🎡 ${host?'AYLANTIRISH':'SIZ AYLANTIRASIZ'}</button>`;
+  else if(w)h+=`<h2 class="rnd">${roundTitle(s)}</h2>${wheel(s,true)}`;
   else if(s.phase=='end'){h+=podium(s)}
   else if(Q&&Q.t){const sent=me&&s.done.includes(me.grp);h+=(Q.t=='fill'?'':`<div class="q">${clean(Q.q)}</div>`)+(s.phase=='reveal'?typed(Q,{correct:s.correct}):`<div id="qbox">${sent?'':typed(Q,view(s))}</div><div id="act"></div><div id="ideas"></div>`)}
   else if(Q){h+=`<div class="q">${clean(Q.q)}</div><div class="opts">${Q.o.map((o,i)=>`<button data-o="${i}"><span>${String.fromCharCode(65+i)}) ${clean(o)}</span><em></em></button>`).join('')}</div><div id="act"></div>`}
@@ -525,7 +529,7 @@ async function tick(){
  clearTimeout(tick.t);
  try{const s=await rpc('sh_live',{p_code:code,p_token:token,p_have:Q?Q.i:-1});
   if(!s){if(!host){localStorage.removeItem('sh_'+code);return join()}m.innerHTML='<div class="box">O‘yin topilmadi.</div>';return}
-  S=s;if(!['lobby','consent','locked'].includes(s.phase)){play(s);extras(s);autoRun(s);fitAll();tick.t=setTimeout(tick,850);return}
+  S=s;if(!['lobby','consent','locked'].includes(s.phase)){play(s);extras(s);autoRun(s);fitAll();tick.t=setTimeout(tick,s.phase=='reveal'?400:850);return}
   const k=JSON.stringify([s.title,s.phase,s.groups,s.left>0,s.me,s.players,sel]);
   if(k!=last&&!drag){last=k;if(host&&s.phase!='lobby'&&!tick.g){G=s.groups;tick.g=1}draw()}
   if($('tm'))$('tm').textContent=s.left>0?'⏱ '+s.left:'';
