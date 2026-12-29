@@ -61,6 +61,9 @@ button:active{transform:scale(.95)}@keyframes rise{from{opacity:0;transform:tran
 .step{width:100%;border-radius:14px 14px 0 0;display:flex;flex-direction:column;justify-content:center;font-size:44px;color:#2b1b00}.step strong{font-size:24px}.p1{animation-delay:7.7s}.p2{animation-delay:4s}.p3{animation-delay:1.3s}.p1 .step{height:170px;background:linear-gradient(#ffe68a,#c9960f)}.p2 .step{height:125px;background:linear-gradient(#f4f7fa,#93a2b0)}.p3 .step{height:95px;background:linear-gradient(#f2b67f,#a5602a)}
 .crown{font-size:48px;animation:bob 1s infinite}@keyframes up{from{opacity:0;transform:translateY(220px) scale(.5)}}@keyframes bob{50%{transform:translateY(-8px)}}
 .fw{position:fixed;width:7px;height:7px;border-radius:50%;pointer-events:none;z-index:9;animation:burst 1.2s ease-out forwards}@keyframes burst{to{transform:translate(var(--x),var(--y));opacity:0}}
+.props{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:8px 0}.prop{background:#15284a;border:1px solid #3d5a80;border-radius:14px;padding:10px;font-size:14px;overflow-wrap:anywhere;animation:pop .4s}.prop.can{cursor:pointer;border-color:#ffd84d}.prop.can:hover{background:#21406e;transform:translateY(-2px)}.prop em{display:block;color:#ffd84d;font-size:12px}.prop img{max-width:60px;max-height:44px;vertical-align:middle}
+.mini{display:grid;gap:2px;overflow:visible}.mini>div{position:relative;background:#ffffff12}.mini svg{position:absolute;left:-24%;width:148%;top:50%;translate:0 -50%}
+.who{margin-bottom:4px}#hurry{position:fixed;left:8px;right:8px;top:8px;z-index:8;padding:14px;border-radius:14px;background:#c22f45;font-size:19px;animation:pop .5s 4}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style></head><body><main id="m"></main><div id="over" hidden></div><button id="snd" aria-label="Ovoz">🔊</button><button id="auto" hidden></button>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -248,12 +251,6 @@ function typedPanel(s,sent){
  if(act.dataset.h!==html){act.dataset.h=html;act.innerHTML=html;
   if($('prop'))$('prop').onclick=()=>{tune([660,990],.07,.1);go('sh_say',{p_token:token,p_choice:answer()})};
   if($('conf'))$('conf').onclick=()=>go('sh_confirm',{p_token:token,p_idx:s.idx,p_choice:answer()})}
- const last={};s.chat.filter(x=>x.choice&&x.grp==me.grp&&x.pid!=me.id).forEach(x=>last[x.pid]=x);
- const e=$('ideas'),list=sent?'':Object.values(last).map(x=>`<button data-take="${x.pid}">💡 ${esc(x.name)} varianti${me.cap&&Q.t!='memory'?'ni olish':''}</button>`).join('');
- if(e.dataset.h!==list){e.dataset.h=list;e.innerHTML=list}
- e.querySelectorAll('[data-take]').forEach(b=>b.onclick=()=>{const c=last[b.dataset.take].choice;
-  if(Q.t=='memory'){if(me.cap&&confirm('Shu natijani guruh javobi qilasizmi?'))go('sh_confirm',{p_token:token,p_idx:s.idx,p_choice:c});return}
-  ans=c.map(v=>v<0?null:v);$('typed').outerHTML=typed(Q,view(s));bindQ(Q,view(s));tone(880,0,.1);math()});
 }
 // bosqich o'zgarganda tovush va effekt
 function fx(s,w){
@@ -278,6 +275,12 @@ function extras(s){
  for(let k=1;k<=s.groups&&host;k++){const e=set('log'+k,s.chat.filter(x=>x.txt&&x.grp==k).map(x=>`<div class="msg"><small>${esc(x.name)}</small> ${esc(x.txt)} <button data-del="${x.id}">×</button></div>`).join(''));
   if(e){e.scrollTop=e.scrollHeight;e.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>go('sh_del',{p_code:code,p_id:+b.dataset.del}))}}
  m.querySelectorAll('[data-calm]').forEach(b=>b.onclick=()=>{b.textContent='✓ Yuborildi';setTimeout(()=>b.textContent='🤫 Tinchlik',2000);go('sh_ctl',{p_code:code,p_action:'calm',p_grp:+b.dataset.calm})});
+ const shown=(s.phase=='q'||s.phase=='reveal')&&s.wait<=0;
+ if(me)panel('pl',shown?(s.props||[]).filter(p=>p.grp==me.grp):[],me.cap&&s.phase=='q'&&!s.paused);
+ for(let k=1;host&&k<=s.groups;k++){const w=s.players.filter(p=>p.grp==k);
+  set('who'+k,`👑 <b>${esc(w.find(p=>p.cap)?.name||'—')}</b><br><small>${w.filter(p=>!p.cap).map(p=>esc(p.av+' '+p.name)).join(', ')}</small>`);panel('pl'+k,shown?(s.props||[]).filter(p=>p.grp==k):[],false)}
+ m.querySelectorAll('[data-hurry]').forEach(b=>b.onclick=()=>{b.textContent='✓ Yuborildi';setTimeout(()=>b.textContent='⏰ Vaqt tugayapti',2000);go('sh_ctl',{p_code:code,p_action:'hurry',p_grp:+b.dataset.hurry})});
+ if(s.hurry&&!$('hurry')){const d=document.createElement('div');d.id='hurry';d.textContent='⏰ Vaqt tugayapti! Javobni tasdiqlang';document.body.append(d);tune([990,990,990,1320],.18,.14,'square',.09);navigator.vibrate?.([150,80,150]);setTimeout(()=>d.remove(),6000)}
  const over=$('over'),msg=s.paused?'⏸<br>Pauza':s.calm?'🤫<br>Boshlovchi tinchlikni so‘rayapti':'';
  if(over.dataset.h!==msg){over.dataset.h=msg;over.innerHTML=msg;over.className=s.paused?'pause':'calm';over.hidden=!msg;if(s.calm){tune([440,330],.25,.5,'sine',.12);navigator.vibrate?.(200)}}
 }
@@ -298,6 +301,22 @@ function ceremony(){
  later(2600,()=>roll(0,1.3));later(4000,()=>{tune([440,587,740],.14,.35);clap(0,1.5)});
  later(5400,()=>roll(0,2.2));later(7700,()=>{tune([523,523,523,698,880,784,880,1047],.2,.45,'triangle',.17);clap(.2,5);confetti();later(2200,()=>{confetti();tune([784,880,988,1047,988,880,1047,1319],.22,.4,'triangle',.14)});for(let i=0;i<14;i++)later(i*420,firework)});
 }
+// taklif ichida nima tanlanganini savol turiga qarab ko'rsatadi
+function desc(c,id){if(!Q)return'';const L=i=>String.fromCharCode(65+i);
+ if(!Q.t)return c.map(i=>`<div><b>${L(i)}</b> ${clean(Q.o[i])}</div>`).join('');
+ if(Q.t=='memory'){let h='';for(let i=1;i+1<c.length;i+=2)h+=`<div>✔ ${face(Q.o[c[i]])} + ${face(Q.o[c[i+1]])}</div>`;return h+`<small>Xato ochishlar: ${c[0]}</small>`}
+ if(Q.t=='puzzle')return `<div class="mini" style="grid-template-columns:repeat(${Q.C},1fr)">${c.map((v,k)=>`<div style="aspect-ratio:${Q.r*Q.R/Q.C}">${v>=0?piece(Q,v,'m'+id+'_'+k):''}</div>`).join('')}</div>`;
+ return c.map((v,k)=>`<div><span>${Q.t=='fill'?'('+(k+1)+')':face(Q.l[k])}</span> → <b>${v>=0?face(Q.o[v]):'—'}</b></div>`).join('')}
+// sardor panelni bossa, tanlov o'ziga ko'chadi va tahrirlash mumkin
+function take(c){if(!S.mine?.cap||S.done.includes(S.mine.grp))return;
+ if(!Q.t){pickd=c.filter(i=>i>=0);play(S)}
+ else{if(Q.t=='memory')mem={miss:c[0],got:c.slice(1),up:[]};else ans=c.map(v=>v<0?null:v);
+  const e=$('typed');if(e){e.outerHTML=typed(Q,view(S));bindQ(Q,view(S));math()}}
+ tune([660,880],.07,.1);$('qbox')?.scrollIntoView({behavior:'smooth'})}
+function panel(id,list,cap){const e=$(id);if(!e)return;
+ const h=list.map(p=>`<div class="prop ${cap?'can':''}" ${cap?`role="button" tabindex="0" data-pr="${p.id}"`:''}><b>💡 ${esc(p.name)}</b>${desc(p.choice,p.id)}${cap?'<em>Bosib tanlang</em>':''}</div>`).join('');
+ if(e.dataset.h===h)return;e.dataset.h=h;e.innerHTML=h;
+ e.querySelectorAll('[data-pr]').forEach(x=>x.onclick=()=>take(list.find(p=>p.id==x.dataset.pr).choice));math()}
 function play(s){
  const me=s.mine,w=s.phase=='q'&&s.wait>0,sc=[s.phase,s.idx,w].join();
  if(s.q&&(!Q||Q.i!=s.idx))Q={i:s.idx,...s.q};
@@ -311,8 +330,8 @@ function play(s){
   else if(Q){h+=`<div class="q">${clean(Q.q)}</div><div class="opts">${Q.o.map((o,i)=>`<button data-o="${i}"><span>${String.fromCharCode(65+i)}) ${clean(o)}</span><em></em></button>`).join('')}</div><div id="act"></div>`}
   if(s.phase=='reveal')h+=`<div id="res"></div>`+(host?'<button class="go" id="next">Keyingisi ▶</button>':'');
   h+=`<div id="ctl"></div><div id="st" class="box"></div>`;
-  if(s.phase!='end'&&host)h+=`<div class="grid">${s.scores.map((v,i)=>`<div class="box team chat" style="--c:${C[i]}"><h3>${i+1}-guruh</h3><button data-calm="${i+1}">🤫 Tinchlik</button><div class="log" id="log${i+1}"></div></div>`).join('')}</div>`;
-  else if(s.phase!='end')h+=`<div class="box chat"><b>💬 ${host?'Barcha guruhlar suhbati':'Guruh suhbati (faqat guruhingiz ko‘radi)'}</b><div id="log"></div>${me?`<div>${['👍 Roziman','✋ Shoshmang','💡 Aniq bilaman'].map(t=>`<button data-say="${t}">${t}</button>`).join('')}</div><input id="msg" maxlength="80" placeholder="Qisqa xabar"><button id="csend">➤</button>`:''}</div>`;
+  if(s.phase!='end'&&host)h+=`<div class="grid">${s.scores.map((v,i)=>`<div class="box team chat" style="--c:${C[i]}"><h3>${i+1}-guruh</h3><div class="who" id="who${i+1}"></div><button data-calm="${i+1}">🤫 Tinchlik</button><button data-hurry="${i+1}">⏰ Vaqt tugayapti</button><div class="props" id="pl${i+1}"></div><div class="log" id="log${i+1}"></div></div>`).join('')}</div>`;
+  else if(s.phase!='end')h+=`<div class="box chat"><b>💬 ${host?'Barcha guruhlar suhbati':'Guruh suhbati (faqat guruhingiz ko‘radi)'}</b><div id="pl" class="props"></div><div id="log"></div>${me?`<div>${['👍 Roziman','✋ Shoshmang','💡 Aniq bilaman'].map(t=>`<button data-say="${t}">${t}</button>`).join('')}</div><input id="msg" maxlength="80" placeholder="Qisqa xabar"><button id="csend">➤</button>`:''}</div>`;
   m.innerHTML=h;
   if($('again'))$('again').onclick=()=>{m.querySelectorAll('.pl').forEach(e=>{e.style.animation='none';e.offsetHeight;e.style.animation=''});ceremony()};
   const d=m.querySelector('.disc');if(d&&w){requestAnimationFrame(()=>requestAnimationFrame(()=>d.style.transform=`rotate(${d.dataset.to}deg)`));
@@ -333,13 +352,13 @@ function play(s){
  if(s.phase=='q'&&!w&&n&&n<=5&&beep!=s.idx+':'+n){beep=s.idx+':'+n;tone(990,0,.12,'square',.07)}
  set('role',me?.cap?'· SARDOR ★':'');
  if($('spin'))$('spin').hidden=!(host||me?.cap&&me.grp==s.turn);
- const props={};s.chat.filter(x=>x.choice&&(!me||x.grp==me.grp)).forEach(x=>props[x.pid]=x.choice);
+ const props={};(s.props||[]).filter(x=>!me||x.grp==me.grp).forEach(x=>props[x.pid]=x.choice);
  const mineSent=me&&props[me.id],sent=me&&s.done.includes(me.grp);
  m.querySelectorAll('[data-o]').forEach(b=>{const i=+b.dataset.o,n=Object.values(props).filter(c=>c.includes(i)).length;
   b.className=s.correct?(s.correct.includes(i)?'yes':'dim'):pickd.includes(i)?'sel':'';b.querySelector('em').textContent=mineSent&&!s.correct?n+' ovoz':''});
  if(Q?.t&&me&&s.phase=='q'&&!w)typedPanel(s,sent);
  else if(me&&s.phase=='q'&&!w){const e=set('act',sent?'<div class="box">🔒 Guruhingiz javobi tasdiqlandi</div>':`<button id="prop" ${pickd.length?'':'disabled'}>🗳 Taklif qilish</button>${me.cap?`<button class="go" id="conf" ${pickd.length?'':'disabled'}>✔ Javobni tasdiqlash</button>`:'<div><small>Javobni sardor tasdiqlaydi</small></div>'}`);
-  if(e&&!sent){$('prop').onclick=()=>go('sh_say',{p_token:token,p_choice:pickd});if($('conf'))$('conf').onclick=()=>go('sh_confirm',{p_token:token,p_idx:s.idx,p_choice:pickd})}}
+  if(e&&!sent){$('prop').onclick=()=>go('sh_say',{p_token:token,p_choice:[...pickd].sort((a,b)=>a-b)});if($('conf'))$('conf').onclick=()=>go('sh_confirm',{p_token:token,p_idx:s.idx,p_choice:pickd})}}
  set('st',s.scores.map((v,i)=>`<span class="p" style="border:2px solid ${C[i]}">${i+1}-guruh: <b>${v}</b>${s.phase=='q'&&s.done.includes(i+1)?' 🔒':''}</span>`).join(''));
  if(s.answers)set('res',s.answers.map((a,k)=>`<div class="box rank" style="--c:${C[a.grp-1]};animation-delay:${k*.5}s">${a.grp}-guruh: ${!a.choice?.length?'javob yo‘q':Q?.t?'javob berildi':a.choice.map(i=>String.fromCharCode(65+i)).join(', ')} <b class="${a.pts?'plus':''}">+${a.pts}</b></div>`).join(''));
  const log=set('log',s.chat.filter(x=>x.txt).map(x=>`<div class="msg ${x.pid==me?.id?'own':''}"><small style="color:${C[x.grp-1]}">${host?x.grp+'-guruh · ':''}${esc(x.name)}</small> ${esc(x.txt)}${host?` <button data-del="${x.id}">×</button>`:''}</div>`).join(''));
