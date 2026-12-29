@@ -72,13 +72,22 @@ button:active{transform:scale(.95)}@keyframes rise{from{opacity:0;transform:tran
 @media(max-width:520px){.qc{flex-wrap:wrap}.qc .txt{flex-basis:70%}.stp{margin-left:48px}.mv{flex-direction:row;margin-left:auto}}
 .ros{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:6px 0;padding-bottom:8px;border-bottom:1px solid #ffffff1a}.ros small,.who small{opacity:.6;font-size:11px;width:100%}
 .mb{font-size:12px!important;padding:4px 9px!important;margin:0!important;border-radius:99px!important;opacity:.45}.mb.live{opacity:1;border-color:#5be08f;box-shadow:0 0 9px #5be08f99}.mb.cap{background:#5a4310}.mb.me{outline:2px solid #ffd84d}.mb.back{opacity:1;background:#d3a83a;color:#2b1b00}.who{display:flex;flex-wrap:wrap;gap:5px}
-.sc{display:flex;justify-content:space-between;align-items:center;margin:5px 0;padding:6px 12px;gap:8px;border-radius:14px;background:#0f1f3a;border-left:9px solid var(--c);font-size:18px;animation:rise .4s both}.sc b,.step strong{font-variant-numeric:tabular-nums}.sc b{font-size:34px;color:#ffe08a;min-width:2.6em;text-align:right}.sc span{white-space:nowrap}.sc em{margin-left:auto;margin-right:12px;font-style:normal;font-size:15px;text-align:right;animation:pop .5s 2.9s both}.sc em .plus{font-size:19px}.won{animation:pop .5s}
+.sc{display:flex;justify-content:space-between;align-items:center;margin:5px 0;padding:6px 12px;gap:8px;border-radius:14px;background:#0f1f3a;border-left:9px solid var(--c);font-size:18px;animation:rise .4s both}.sc b,.step strong{font-variant-numeric:tabular-nums}.sc b{font-size:34px;color:#ffe08a;min-width:2.6em;text-align:right}.sc span{white-space:nowrap}.sc em{margin-left:auto;margin-right:12px;font-style:normal;font-size:15px;text-align:right;animation:pop .4s 2s both}.sc em .plus{font-size:19px}.won{animation:pop .5s}
 #board:not(:empty)~#st{display:none}
 #cut{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;pointer-events:none;background:linear-gradient(115deg,#070d1c 35%,var(--c) 50%,#070d1c 65%);background-color:#070d1c;animation:wipe 1.7s cubic-bezier(.7,0,.25,1) both}
 #cut div{display:flex;flex-direction:column;align-items:center;gap:8px;padding:22px 34px;border-radius:24px;background:#070d1ce8;border:3px solid var(--c);text-align:center;font-size:30px;animation:title 1.5s both}#cut span{font-size:74px;animation:roll 1.3s ease-out both}
 @keyframes wipe{0%{clip-path:polygon(0 0,0 0,-30% 100%,-30% 100%)}28%,70%{clip-path:polygon(0 0,135% 0,105% 100%,-30% 100%)}100%{clip-path:polygon(135% 0,135% 0,105% 100%,105% 100%)}}
 @keyframes title{0%,12%{opacity:0;transform:scale(.4)}35%,75%{opacity:1;transform:scale(1)}100%{opacity:0;transform:translateX(60vw)}}@keyframes roll{from{transform:rotate(-360deg)}}
 .wh.enter{animation:fly 1s 1.15s cubic-bezier(.25,1.5,.45,1) both}@keyframes fly{from{opacity:0;transform:scale(.2) rotate(-240deg) translateY(120px)}}
+/* savol: iliq och karta; javoblar: yorqin rangli; qolgan panellar: to'q */
+#m .q,#m #typed .box.text{background:linear-gradient(160deg,#fffdf4,#ffe9a8);color:#1b1440;border:4px solid #ffc933;border-radius:22px;padding:22px 16px;font-weight:900;line-height:1.3;box-shadow:0 10px 30px #ffc93344;overflow-wrap:anywhere}
+#m #typed .box.text{font-size:clamp(20px,3.6vw,28px);line-height:2.3}
+#m .opts{grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:10px}
+#m .opts button{justify-content:flex-start;gap:12px;min-height:76px;padding:12px 16px;border:4px solid transparent;border-radius:18px;font-weight:900;color:#fff;line-height:1.25;box-shadow:inset 0 -5px #0004,0 6px 14px #0006;overflow-wrap:anywhere}
+#m .opts button:nth-child(4n+1){background:#d62f4b}#m .opts button:nth-child(4n+2){background:#1668d6}#m .opts button:nth-child(4n+3){background:#b87300}#m .opts button:nth-child(4n){background:#1d8a47}
+#m .opts button>span{flex:1;min-width:0}#m .opts em{font-size:15px;background:#0005;border-radius:99px;padding:2px 10px;font-style:normal;white-space:nowrap}#m .opts em:empty{display:none}
+#m .opts button.sel{border-color:#fff;transform:scale(1.02);filter:brightness(1.15)}#m .opts button.yes{border-color:#ffe08a;filter:brightness(1.15);animation:pop .6s 2}#m .opts button.dim{opacity:.28;filter:grayscale(.6)}
+#m #typed .slot button,#m #typed .jrow button,#m #typed .pool button,#m #typed .jl{font-weight:900;overflow-wrap:anywhere;line-height:1.25}
 @media(prefers-reduced-motion:reduce){#cut{display:none}*{animation:none!important}}
 </style></head><body><main id="m"></main><div id="over" hidden></div><button id="snd" aria-label="Ovoz">🔊</button><button id="auto" hidden></button>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -281,11 +290,12 @@ function wheel(s,spinning){
  <path class="ptr" d="M89 1h22L100 27Z" fill="url(#gold)" stroke="#14213d" stroke-width="2"/></svg></div>`;
 }
 // boshlovchi uchun avto rejim: aylantirish va keyingi savol o'zi bosiladi
-let auto=localStorage.getItem('sh_auto')=='1',due=0,dueKey='';
+let auto=localStorage.getItem('sh_auto')!='0',due=0,dueKey='';
 function autoRun(s){
  const b=$('auto');b.hidden=!host||s.phase=='end';
- const wait=s.paused?0:{spin:3,reveal:9}[s.phase],key=s.phase+s.idx;
- if(key!=dueKey){dueKey=key;due=0}
+ // natija: sanash tugagach ~1,2 soniyadan keyin davom etadi
+ const wait=s.paused?0:{spin:2.5,reveal:.4+(s.groups-1)*.2+1.6+1.2}[s.phase],key=s.phase+s.idx;
+ if(key!=dueKey){dueKey=key;due=0;if(wait)setTimeout(()=>{if(S&&S.phase+S.idx==key)autoRun(S)},wait*1000+60)}
  let t='';
  if(auto&&host&&wait){due=due||Date.now()+wait*1000;const n=Math.ceil((due-Date.now())/1000);t=` · ${Math.max(0,n)}`;
   if(n<=0){due=Date.now()+5000;go(s.phase=='spin'?'sh_spin':'sh_next',{p_code:code})}}else due=0;
@@ -322,7 +332,7 @@ function roster(id,s,k){const e=$(id);if(!e)return;const me=s.mine,on=s.online||
  const bk=e.querySelector('[data-back]');if(bk)bk.onclick=()=>go('sh_lend',{p_token:token})}
 // ballar 0 dan guruh to'plagan songacha tovush bilan sanaladi
 function countUp(el,to,delay){el.textContent='0';let last=0;setTimeout(()=>{const t0=performance.now();
-  const step=now=>{if(!el.isConnected)return;const k=Math.min(1,(now-t0)/2200),v=Math.round(to*(1-Math.pow(1-k,3)));el.textContent=v;
+  const step=now=>{if(!el.isConnected)return;const k=Math.min(1,(now-t0)/1600),v=Math.round(to*(1-Math.pow(1-k,3)));el.textContent=v;
    if(k<1&&now-last>75){last=now;tone(380+k*900,0,.05,'square',.05)}
    if(k<1)requestAnimationFrame(step);else{el.textContent=to;el.classList.add('won');tune([784,1047,1319],.07,.22)}};requestAnimationFrame(step)},delay)}
 // shu savoldagi javob va ball: ✅ to'liq, 🟡 qisman, ❌ xato
@@ -332,7 +342,7 @@ function round(s,g){const a=(s.answers||[]).find(x=>x.grp==g),got=a?.choice?.som
 function scoreboard(s){const e=$('board');if(!e||e.dataset.i==s.idx)return;e.dataset.i=s.idx;
  const rank=s.scores.map((v,i)=>[v,i+1]).sort((a,b)=>b[0]-a[0]);
  e.innerHTML=rank.map((r,i)=>`<div class="sc" style="--c:${C[r[1]-1]};animation-delay:${i*.15}s"><span>${['🥇','🥈','🥉'][i]||i+1+'.'} ${r[1]}-guruh</span>${round(s,r[1])}<b data-n="${r[0]}">0</b></div>`).join('');
- e.querySelectorAll('[data-n]').forEach((b,i)=>countUp(b,+b.dataset.n,700+i*250))}
+ e.querySelectorAll('[data-n]').forEach((b,i)=>countUp(b,+b.dataset.n,400+i*200))}
 function extras(s){
  const set=(id,h)=>{const e=$(id);if(e&&e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h;return e}};
  const me=s.mine,mates=me?s.players.filter(p=>p.grp==me.grp&&p.id!=me.id):[];
@@ -399,6 +409,13 @@ function scenecut(s){
  m.querySelector('.wh')?.classList.add('enter');window.scrollTo(0,0);
  whoosh();setTimeout(()=>tune([392,523,659,784],.09,.28,'triangle',.14),750);
 }
+// matn katakka sig'adigan eng katta o'lchamda yoziladi
+function fit(e,max,min,limit){if(e.dataset.fit==e.innerHTML.length+':'+innerWidth)return;e.dataset.fit=e.innerHTML.length+':'+innerWidth;
+ for(let f=max;f>=min;f--){e.style.fontSize=f+'px';if(e.scrollWidth<=e.clientWidth+1&&e.scrollHeight<=limit)return}}
+function fitAll(){const H=innerHeight;m.querySelectorAll('.q').forEach(e=>fit(e,34,17,H*.3));
+ m.querySelectorAll('.opts button').forEach(e=>fit(e,28,15,Math.max(80,H*.14)));
+ m.querySelectorAll('#typed .slot button,#typed .jrow button,#typed .pool button,.jl').forEach(e=>fit(e,24,13,110))}
+addEventListener('resize',()=>fitAll());
 function play(s){
  const me=s.mine,w=s.phase=='q'&&s.wait>0,sc=[s.phase,s.idx,w].join();
  if(s.q&&(!Q||Q.i!=s.idx))Q={i:s.idx,...s.q};
@@ -508,7 +525,7 @@ async function tick(){
  clearTimeout(tick.t);
  try{const s=await rpc('sh_live',{p_code:code,p_token:token,p_have:Q?Q.i:-1});
   if(!s){if(!host){localStorage.removeItem('sh_'+code);return join()}m.innerHTML='<div class="box">O‘yin topilmadi.</div>';return}
-  S=s;if(!['lobby','consent','locked'].includes(s.phase)){play(s);extras(s);autoRun(s);tick.t=setTimeout(tick,1300);return}
+  S=s;if(!['lobby','consent','locked'].includes(s.phase)){play(s);extras(s);autoRun(s);fitAll();tick.t=setTimeout(tick,850);return}
   const k=JSON.stringify([s.title,s.phase,s.groups,s.left>0,s.me,s.players,sel]);
   if(k!=last&&!drag){last=k;if(host&&s.phase!='lobby'&&!tick.g){G=s.groups;tick.g=1}draw()}
   if($('tm'))$('tm').textContent=s.left>0?'⏱ '+s.left:'';
