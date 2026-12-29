@@ -283,7 +283,7 @@ async function teacher(){
  <select id="t"><option value="">📚 Testni tanlang</option>${tests.map((t,i)=>`<option value="${i}">${esc(t.c+' · '+t.s+' · '+t.t)}</option>`).join('')}</select>
  <div id="modes">${[['⚡ Tezkor',.75],['⚖️ Oddiy',1],['🐢 Xotirjam',1.5]].map(x=>`<button data-mode="${x[1]}">${x[0]}</button>`).join('')}</div>
  <div id="tools" hidden><div id="filters"></div><button id="all">☑ Hammasi</button><button id="mixq">🔀 Aralashtirish</button></div>
- <div id="cards"></div><div id="bar" hidden><b id="sum"></b><span><select id="dur"><option value="24">24 soat</option><option value="72" selected>3 kun</option><option value="168">1 hafta</option></select><select id="tries"><option value="1">1 urinish</option><option value="2">2 urinish</option><option value="5">5 urinish</option></select><button id="hw">🕒 Topshiriq</button></span><button class="go" id="mk">🔴 Jonli o‘yin</button></div><a href="?tasks=1" style="color:#9fd4ff">📋 Mening havolalarim</a>`;
+ <div id="cards"></div><div id="bar" hidden><b id="sum"></b><button class="go" id="mk">🔴 Jonli o‘yin</button></div><a href="?tasks=1" style="color:#9fd4ff">📋 Mening havolalarim</a>`;
  const time=x=>x.s??smart(x.q,mode),shown=()=>list.filter(x=>!filter||kind(x.q)==filter);
  function paint(){
   m.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('on',+b.dataset.mode==mode));
@@ -309,9 +309,6 @@ async function teacher(){
  $('t').onchange=async()=>{const x=tests[$('t').value];list=[];filter='';paint();if(!x)return;title=x.t;$('cards').textContent='Yuklanmoqda…';
   const d=await rpc('lib_get_test',{p_cls:x.c,p_sub:x.s,p_test:x.t});
   list=(await Promise.all((d.questions||[]).map(games))).filter(Boolean).map(q=>({q,on:true}));paint();if(!list.length)$('cards').textContent='Bu testda mos savol yo‘q.'};
- $('hw').onclick=async()=>{const p=list.filter(x=>x.on).map(x=>({...x.q,s:time(x)}));if(!p.length)return fail('Savol tanlang');
-  try{const now=Date.now(),mins=Math.min(600,Math.ceil(p.reduce((n,q)=>n+q.s,0)/60)+3);
-  const c=await call('asg_create',{p_title:title,p_qs:p,p_opens:new Date(now-300000).toISOString(),p_closes:new Date(now+$('dur').value*3600000).toISOString(),p_duration:mins,p_tries:+$('tries').value,p_shuffle:false,p_show:'after'});m.onclick=null;share(title,c)}catch(e){fail(e)}};
  $('mk').onclick=async()=>{const p=list.filter(x=>x.on).map(x=>({...x.q,s:time(x)}));if(!p.length)return fail('Savol tanlang');
   try{code=await rpc('live_create',{p_title:title,p_qs:p,p_secs:30});m.onclick=null;history.replaceState(0,'','?host='+code);tick()}catch(e){fail(e)}};
  paint();
