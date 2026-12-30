@@ -456,13 +456,13 @@ function play(s){
   else if(Q){h+=`<div class="q">${clean(Q.q)}</div><div class="opts">${Q.o.map((o,i)=>`<button data-o="${i}"><span>${String.fromCharCode(65+i)}) ${clean(o)}</span><em></em></button>`).join('')}</div><div id="act"></div>`}
   if(s.phase=='reveal')h+=`<div id="board"></div>`+(host?'<button class="go" id="next">Keyingisi ▶</button>':'');
   h+=`<div id="ctl"></div><div id="st"></div>`;
-  if(s.phase!='end'&&host)h+=`<button data-hist="1">📜 Suhbatlar tarixi</button><div class="grid">${s.scores.map((v,i)=>`<div class="box team chat" style="--c:${C[i]}"><h3><span>${i+1}-guruh</span><button data-calm="${i+1}" title="Tinchlik" aria-label="Tinchlik">🤫</button><button data-hurry="${i+1}" title="Vaqt tugayapti" aria-label="Vaqt tugayapti">⏰</button></h3><div class="who" id="who${i+1}"></div><div class="props" id="pl${i+1}"></div><div class="log" id="log${i+1}"></div></div>`).join('')}</div>`;
+  if(s.phase!='end'&&host)h+=`<button data-hist="1" class="hh" title="Suhbatlar tarixi" aria-label="Suhbatlar tarixi">📜</button><div class="grid">${s.scores.map((v,i)=>`<div class="box team chat" style="--c:${C[i]}"><h3><span>${i+1}-guruh</span><button data-calm="${i+1}" title="Tinchlik" aria-label="Tinchlik">🤫</button><button data-hurry="${i+1}" title="Vaqt tugayapti" aria-label="Vaqt tugayapti">⏰</button></h3><div class="who" id="who${i+1}"></div><div class="props" id="pl${i+1}"></div><div class="log" id="log${i+1}"></div></div>`).join('')}</div>`;
   else if(s.phase!='end')h+=`<div class="box chat"><div class="chd"><b title="Faqat guruhingiz ko‘radi" aria-label="Faqat guruhingiz ko‘radi">💬</b><button data-hist="1" title="Suhbat tarixi" aria-label="Suhbat tarixi">📜</button><div id="ros" class="ros"></div></div><div id="pl" class="props"></div><div id="log"></div>${me?`<div class="say">${['👍 Roziman','✋ Shoshmang','💡 Aniq bilaman'].map(t=>`<button data-say="${t}" title="${t.slice(2).trim()}">${t.split(' ')[0]}</button>`).join('')}<input id="msg" maxlength="80" placeholder="Xabar"><button id="csend">➤</button></div>`:''}</div>`;
   m.innerHTML=h;
   if($('again'))$('again').onclick=()=>{m.querySelectorAll('.pl').forEach(e=>{e.style.animation='none';e.offsetHeight;e.style.animation=''});ceremony()};
   if(s.phase=='spin')scenecut(s);
   const ct=$('ctl'),st=$('st');if(st){const dock=document.createElement('div');dock.className='dock';const at=$('act')||ct;at.before(dock);
-   for(const e of [$('act'),ct,st])if(e)dock.append(e)}
+   for(const e of [$('act'),ct,st,m.querySelector('.hh')])if(e)dock.append(e)}
   const d=m.querySelector('.disc');if(d&&w){requestAnimationFrame(()=>requestAnimationFrame(()=>d.style.transform=`rotate(${d.dataset.to}deg)`));
    setTimeout(()=>{const t=$('hub');if(t){t.textContent=s.idx+1;t.classList.add('won');$('m').querySelector('.wh').classList.remove('run');tune([784,1047,1319],.08,.25)}},4300)}
   if($('spin'))$('spin').onclick=()=>go('sh_spin',{p_code:code,p_token:token});
