@@ -130,4 +130,4 @@ document.addEventListener('click',async e=>{
  rpc('asg_admin_overview').then(()=>$('adm').hidden=false,()=>{});
  timer=setInterval(()=>{if(!document.hidden&&!$('d').open)load().catch(()=>{})},30000);
 })().catch(e=>say(e.message));
-</script></body></html>
+</script><script src="taklif.js"></script></body></html>

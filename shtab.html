@@ -575,4 +575,4 @@ async function teacher(){
  $('mk').onclick=async()=>{try{code=await rpc('sh_create',{p_title:$('t').value});history.replaceState(0,'','?host='+code);tick()}catch(e){fail(e)}};
 }
 if(host)teacher().catch(fail);else join();
-</script></body></html>
+</script><script src="taklif.js"></script></body></html>

@@ -478,4 +478,4 @@ function render(s,st){
 }
 const opts=(q,s)=>`<div class="opts">${q.o.map((o,i)=>`<button class="${s.correct?(s.correct.includes(i)?'sel':'dim'):''}">${s.correct?.includes(i)?'✔ ':''}${clean(o)}</button>`).join('')}</div>`;
 if(P.get('task'))location.replace('topshiriq.html?code='+encodeURIComponent(P.get('task')));else if(P.get('tasks'))location.replace('havolalarim.html');else if(P.get('host')){host=true;if(P.get('host')!='1'){code=P.get('host');tick()}else teacher().catch(fail)}else student();
-</script></body></html>
+</script><script src="taklif.js"></script></body></html>
