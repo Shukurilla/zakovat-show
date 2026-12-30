@@ -73,7 +73,7 @@ button:active{transform:scale(.95)}@keyframes rise{from{opacity:0;transform:tran
 .ros{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:6px 0;padding-bottom:8px;border-bottom:1px solid #ffffff1a}.ros small,.who small{opacity:.6;font-size:11px;width:100%}
 .mb{font-size:12px!important;padding:4px 9px!important;margin:0!important;border-radius:99px!important;opacity:.45}.mb.live{opacity:1;border-color:#5be08f;box-shadow:0 0 9px #5be08f99}.mb.cap{background:#5a4310}.mb.me{outline:2px solid #ffd84d}.mb.back{opacity:1;background:#d3a83a;color:#2b1b00}.who{display:flex;flex-wrap:wrap;gap:5px}
 .sc{display:flex;justify-content:space-between;align-items:center;margin:5px 0;padding:6px 12px;gap:8px;border-radius:14px;background:#0f1f3a;border-left:9px solid var(--c);font-size:18px;animation:rise .4s both}.sc b,.step strong{font-variant-numeric:tabular-nums}.sc b{font-size:34px;color:#ffe08a;min-width:2.6em;text-align:right}.sc span{white-space:nowrap}.sc em{margin-left:auto;margin-right:12px;font-style:normal;font-size:15px;text-align:right;animation:pop .4s 2s both}.sc em .plus{font-size:19px}.won{animation:pop .5s}
-#board:not(:empty)~#st{display:none}
+#m:has(#board:not(:empty)) .dock{display:none}
 #cut{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;pointer-events:none;background:linear-gradient(115deg,#070d1c 35%,var(--c) 50%,#070d1c 65%);background-color:#070d1c;animation:wipe 1.7s cubic-bezier(.7,0,.25,1) both}
 #cut div{display:flex;flex-direction:column;align-items:center;gap:8px;padding:22px 34px;border-radius:24px;background:#070d1ce8;border:3px solid var(--c);text-align:center;font-size:30px;animation:title 1.5s both}#cut span{font-size:74px;animation:roll 1.3s ease-out both}
 @keyframes wipe{0%{clip-path:polygon(0 0,0 0,-30% 100%,-30% 100%)}28%,70%{clip-path:polygon(0 0,135% 0,105% 100%,-30% 100%)}100%{clip-path:polygon(135% 0,135% 0,105% 100%,105% 100%)}}
@@ -92,6 +92,12 @@ button:active{transform:scale(.95)}@keyframes rise{from{opacity:0;transform:tran
 #m .opts{display:grid;align-items:stretch}#m .opts button{min-width:0;min-height:68px;padding:10px 12px;gap:8px}#m .opts img{max-width:100%}
 .team h3{display:flex;align-items:center;gap:6px}.team h3 span{margin-right:auto}.team h3 button{font-size:17px;padding:4px 9px;margin:0;line-height:1.2}
 #hist{position:fixed;inset:0;z-index:15;overflow:auto;background:#070d1cf7;text-align:left}#hist>div{max-width:620px;margin:auto;padding:14px}#hist button{float:right}
+.dock{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin:10px 0;padding:6px 10px;border-radius:18px;background:#0f1f3acc;border:1px solid #294468}
+.dock #act,.dock #ctl,.dock #st{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.dock #act:empty,.dock #ctl:empty{display:none}.dock button{margin:0;min-width:46px;min-height:44px;font-size:20px;padding:6px 12px}.ok{font-size:24px}
+.pt{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 4px;border-radius:99px;border:2px solid var(--c)}.pt i{width:24px;height:24px;border-radius:50%;background:var(--c);color:#07101f;font-style:normal;font-weight:900;display:flex;align-items:center;justify-content:center}.pt.my{background:#ffffff1f}
+.chd{display:flex;align-items:flex-start;gap:6px;border-bottom:1px solid #ffffff1a;padding-bottom:6px}.chd>b{font-size:22px;line-height:32px}.chd>button{margin:0;padding:4px 9px;font-size:16px}.chd .ros{flex:1;min-width:0;margin:0;padding:3px 0 0;border:0}
+.say{display:flex;gap:5px;align-items:center}.say button{margin:0;padding:8px 9px;flex:none}.say #msg{flex:1;min-width:60px;width:auto;margin:0}
+main{padding-bottom:70px}
 @media(prefers-reduced-motion:reduce){#cut{display:none}*{animation:none!important}}
 </style></head><body><main id="m"></main><div id="over" hidden></div><button id="snd" aria-label="Ovoz">🔊</button><button id="auto" hidden></button>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -311,7 +317,7 @@ const answer=()=>Q.t=='memory'?[mem.miss,...mem.got]:ans.map(v=>v??-1);
 // murakkab turlar: har kim o'z variantini yuboradi, sardor istaganini olib tasdiqlaydi
 function typedPanel(s,sent){
  const me=s.mine;if(sent){const q=$('qbox');if(q.innerHTML)q.innerHTML=''}
- const act=$('act'),html=sent?'<div class="box lock">🔒 Guruhingiz javobi tasdiqlandi</div>':`<button id="prop">🗳 Variantimni yuborish</button>${me.cap?'<button class="go" id="conf">✔ Javobni tasdiqlash</button>':''}`;
+ const act=$('act'),html=sent?'<span class="ok" title="Javob tasdiqlandi" aria-label="Javob tasdiqlandi">🔒</span>':`<button id="prop" title="Variantimni yuborish" aria-label="Variantimni yuborish">🗳</button>${me.cap?'<button class="go" id="conf" title="Javobni tasdiqlash" aria-label="Javobni tasdiqlash">✔</button>':''}`;
  if(act.dataset.h!==html){act.dataset.h=html;act.innerHTML=html;
   if($('prop'))$('prop').onclick=()=>{tune([660,990],.07,.1);go('sh_say',{p_token:token,p_choice:answer()})};
   if($('conf'))$('conf').onclick=()=>go('sh_confirm',{p_token:token,p_idx:s.idx,p_choice:answer()})}
@@ -327,8 +333,8 @@ function fx(s,w){
 // boshqaruv, sardorlikni berish, tinchlik ishorasi, alohida suhbat oynalari
 // guruh a'zolari: onlayn bo'lsa yonib turadi; ustiga bosib sardorlik beriladi
 function roster(id,s,k){const e=$(id);if(!e)return;const me=s.mine,on=s.online||[];
- const h=s.players.filter(p=>p.grp==k).sort((a,b)=>b.cap-a.cap).map(p=>`<button class="mb ${on.includes(p.id)?'live':''} ${p.cap?'cap':''} ${me?.id==p.id?'me':''}" data-m1="${p.id}">${p.cap?'👑':esc(p.av)} ${esc(p.name)}</button>`).join('')
-  +(me&&s.owner&&!me.cap?'<button class="mb back" data-back="1">↩ 👑 Qaytarib olish</button>':'')+(me?.cap&&s.players.filter(p=>p.grp==k).length>1?'<small>Sardorlikni berish: ismni bosing</small>':'');
+ const h=s.players.filter(p=>p.grp==k).sort((a,b)=>b.cap-a.cap).map(p=>`<button class="mb ${on.includes(p.id)?'live':''} ${p.cap?'cap':''} ${me?.id==p.id?'me':''}" data-m1="${p.id}" title="${me?.cap&&!p.cap?'Sardorlikni berish uchun bosing':''}">${p.cap?'👑':esc(p.av)} ${esc(p.name)}</button>`).join('')
+  +(me&&s.owner&&!me.cap?'<button class="mb back" data-back="1">↩ 👑 Qaytarib olish</button>':'');
  if(e.dataset.h===h)return;e.dataset.h=h;e.innerHTML=h;
  e.querySelectorAll('[data-m1]').forEach(b=>b.onclick=()=>{const p=S.players.find(x=>x.id==b.dataset.m1);if(p.cap)return;
   if(host){if(confirm(p.name+' sardor etib tayinlansinmi?'))go('sh_host',{p_code:code,p_action:'captain',p_id:p.id})}
@@ -357,7 +363,7 @@ function extras(s){
  const set=(id,h)=>{const e=$(id);if(e&&e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h;return e}};
  const me=s.mine,mates=me?s.players.filter(p=>p.grp==me.grp&&p.id!=me.id):[];
  let h='';
- if(host&&s.phase=='q')h=`<button data-ctl="pause">${s.paused?'▶ Davom ettirish':'⏸ Pauza'}</button><button data-ctl="more">⏱ +30 soniya</button>`;
+ if(host&&s.phase=='q')h=`<button data-ctl="pause" title="${s.paused?'Davom ettirish':'Pauza'}">${s.paused?'▶':'⏸'}</button><button data-ctl="more" title="+30 soniya">+30s</button>`;
  const bar=set('ctl',h);
  if(bar){bar.querySelectorAll('[data-ctl]').forEach(b=>b.onclick=()=>go('sh_ctl',{p_code:code,p_action:b.dataset.ctl}));
  }
@@ -449,12 +455,14 @@ function play(s){
   else if(Q&&Q.t){const sent=me&&s.done.includes(me.grp);h+=(Q.t=='fill'?'':`<div class="q">${clean(Q.q)}</div>`)+(s.phase=='reveal'?typed(Q,{correct:s.correct}):`<div id="qbox">${sent?'':typed(Q,view(s))}</div><div id="act"></div><div id="ideas"></div>`)}
   else if(Q){h+=`<div class="q">${clean(Q.q)}</div><div class="opts">${Q.o.map((o,i)=>`<button data-o="${i}"><span>${String.fromCharCode(65+i)}) ${clean(o)}</span><em></em></button>`).join('')}</div><div id="act"></div>`}
   if(s.phase=='reveal')h+=`<div id="board"></div>`+(host?'<button class="go" id="next">Keyingisi ▶</button>':'');
-  h+=`<div id="ctl"></div><div id="st" class="box"></div>`;
+  h+=`<div id="ctl"></div><div id="st"></div>`;
   if(s.phase!='end'&&host)h+=`<button data-hist="1">📜 Suhbatlar tarixi</button><div class="grid">${s.scores.map((v,i)=>`<div class="box team chat" style="--c:${C[i]}"><h3><span>${i+1}-guruh</span><button data-calm="${i+1}" title="Tinchlik" aria-label="Tinchlik">🤫</button><button data-hurry="${i+1}" title="Vaqt tugayapti" aria-label="Vaqt tugayapti">⏰</button></h3><div class="who" id="who${i+1}"></div><div class="props" id="pl${i+1}"></div><div class="log" id="log${i+1}"></div></div>`).join('')}</div>`;
-  else if(s.phase!='end')h+=`<div class="box chat"><b>💬 Guruh suhbati (faqat guruhingiz ko‘radi)</b> <button data-hist="1">📜 Tarix</button><div id="ros" class="ros"></div><div id="pl" class="props"></div><div id="log"></div>${me?`<div>${['👍 Roziman','✋ Shoshmang','💡 Aniq bilaman'].map(t=>`<button data-say="${t}">${t}</button>`).join('')}</div><input id="msg" maxlength="80" placeholder="Qisqa xabar"><button id="csend">➤</button>`:''}</div>`;
+  else if(s.phase!='end')h+=`<div class="box chat"><div class="chd"><b title="Faqat guruhingiz ko‘radi" aria-label="Faqat guruhingiz ko‘radi">💬</b><button data-hist="1" title="Suhbat tarixi" aria-label="Suhbat tarixi">📜</button><div id="ros" class="ros"></div></div><div id="pl" class="props"></div><div id="log"></div>${me?`<div class="say">${['👍 Roziman','✋ Shoshmang','💡 Aniq bilaman'].map(t=>`<button data-say="${t}" title="${t.slice(2).trim()}">${t.split(' ')[0]}</button>`).join('')}<input id="msg" maxlength="80" placeholder="Xabar"><button id="csend">➤</button></div>`:''}</div>`;
   m.innerHTML=h;
   if($('again'))$('again').onclick=()=>{m.querySelectorAll('.pl').forEach(e=>{e.style.animation='none';e.offsetHeight;e.style.animation=''});ceremony()};
   if(s.phase=='spin')scenecut(s);
+  const ct=$('ctl'),st=$('st');if(st){const dock=document.createElement('div');dock.className='dock';const at=$('act')||ct;at.before(dock);
+   for(const e of [$('act'),ct,st])if(e)dock.append(e)}
   const d=m.querySelector('.disc');if(d&&w){requestAnimationFrame(()=>requestAnimationFrame(()=>d.style.transform=`rotate(${d.dataset.to}deg)`));
    setTimeout(()=>{const t=$('hub');if(t){t.textContent=s.idx+1;t.classList.add('won');$('m').querySelector('.wh').classList.remove('run');tune([784,1047,1319],.08,.25)}},4300)}
   if($('spin'))$('spin').onclick=()=>go('sh_spin',{p_code:code,p_token:token});
@@ -478,9 +486,9 @@ function play(s){
  m.querySelectorAll('[data-o]').forEach(b=>{const i=+b.dataset.o,n=Object.values(props).filter(c=>c.includes(i)).length;
   b.className=s.correct?(s.correct.includes(i)?'yes':'dim'):pickd.includes(i)?'sel':'';b.querySelector('em').textContent=mineSent&&!s.correct?n+' ovoz':''});
  if(Q?.t&&me&&s.phase=='q'&&!w)typedPanel(s,sent);
- else if(me&&s.phase=='q'&&!w){const e=set('act',sent?'<div class="box">🔒 Guruhingiz javobi tasdiqlandi</div>':`<button id="prop" ${pickd.length?'':'disabled'}>🗳 Taklif qilish</button>${me.cap?`<button class="go" id="conf" ${pickd.length?'':'disabled'}>✔ Javobni tasdiqlash</button>`:'<div><small>Javobni sardor tasdiqlaydi</small></div>'}`);
+ else if(me&&s.phase=='q'&&!w){const e=set('act',sent?'<span class="ok" title="Javob tasdiqlandi" aria-label="Javob tasdiqlandi">🔒</span>':`<button id="prop" title="Variantimni yuborish" aria-label="Variantimni yuborish" ${pickd.length?'':'disabled'}>🗳</button>${me.cap?`<button class="go" id="conf" title="Javobni tasdiqlash" aria-label="Javobni tasdiqlash" ${pickd.length?'':'disabled'}>✔</button>`:''}`);
   if(e&&!sent){$('prop').onclick=()=>go('sh_say',{p_token:token,p_choice:[...pickd].sort((a,b)=>a-b)});if($('conf'))$('conf').onclick=()=>go('sh_confirm',{p_token:token,p_idx:s.idx,p_choice:pickd})}}
- set('st',s.scores.map((v,i)=>`<span class="p" style="border:2px solid ${C[i]}">${i+1}-guruh: <b>${v}</b>${s.phase=='q'&&s.done.includes(i+1)?' 🔒':''}</span>`).join(''));
+ set('st',s.scores.map((v,i)=>`<span class="pt ${me?.grp==i+1?'my':''}" style="--c:${C[i]}" title="${i+1}-guruh"><i>${i+1}</i><b>${v}</b>${s.phase=='q'&&s.done.includes(i+1)?'🔒':''}</span>`).join(''));
  const log=set('log',s.chat.filter(x=>x.txt).map(x=>`<div class="msg ${x.pid==me?.id?'own':''}"><small style="color:${C[x.grp-1]}">${host?x.grp+'-guruh · ':''}${esc(x.name)}</small> ${esc(x.txt)}${host?` <button data-del="${x.id}">×</button>`:''}</div>`).join(''));
  if(log){log.scrollTop=log.scrollHeight;log.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>go('sh_del',{p_code:code,p_id:+b.dataset.del}))}
 }
