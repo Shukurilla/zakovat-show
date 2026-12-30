@@ -1,7 +1,7 @@
 // Zakovat: animatsion taklifnoma (Oltin teleshou). Sahifadagi Telegram tugmasi yoniga o'zi qo'shiladi.
 (()=>{
 const FN='https://tdqxrkbvizgwkmooixgt.supabase.co/functions/v1/taklif',$=i=>document.getElementById(i);
-const css=document.createElement('style');css.textContent=`#tk{position:fixed;inset:0;z-index:100;overflow:auto;background:#050b18f5;color:#fff;font:600 15px Arial;text-align:center}#tk>div{max-width:520px;margin:auto;padding:12px}#tk canvas{width:100%;max-width:400px;border-radius:18px;border:2px solid #d3a83a}#tk input,#tk select,#tk button,.tkb{font:inherit;margin:3px;padding:10px 12px;border-radius:12px;border:1px solid #3d5a80;background:#10213d;color:#fff;cursor:pointer}#tk input,#tk select{width:calc(50% - 10px);box-sizing:border-box}#tk .go,.tkb{background:linear-gradient(#f8e08f,#d3a83a);color:#2b1b00;border:0;font-weight:900}`;document.head.append(css);
+const css=document.createElement('style');css.textContent=`#tk{position:fixed;inset:0;z-index:100;overflow:auto;background:#050b18f5;color:#fff;font:600 15px Arial;text-align:center}#tk>div{max-width:520px;margin:auto;padding:12px}#tk canvas{width:100%;max-width:400px;border-radius:18px;border:2px solid #d3a83a}#tk input,#tk select,#tk button,.tkb{font:inherit;margin:3px;padding:10px 12px;border-radius:12px;border:1px solid #3d5a80;background:#10213d;color:#fff;cursor:pointer}#tk input,#tk select{width:calc(50% - 10px);box-sizing:border-box}#k_fmt{display:flex;gap:6px}#k_fmt button{flex:1}#k_fmt small{display:block;font-weight:400;opacity:.75;font-size:11px}#tk #k_fmt .on,#tk .go,.tkb{background:linear-gradient(#f8e08f,#d3a83a);color:#2b1b00;border:0;font-weight:900}`;document.head.append(css);
 const link=()=>location.pathname.endsWith('havolalarim.html')?R.u:location.origin+location.pathname+'?code='+code;
 let qr,raf,t0,dest,ac;
 const val=i=>$(i).value.trim();
@@ -26,13 +26,15 @@ function music(){ac=ac||new AudioContext();ac.resume();dest=ac.createMediaStream
 const MIME=()=>['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4'].find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m));
 // MP4 yozib bo'lmaydigan brauzerda afisha rasmi beriladi
 async function make(){
- const c=$('k_cv'),type=MIME();
- if(!type){cancelAnimationFrame(raf);frame(c.getContext('2d'),7.5);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.9));loop();return new File([b],'taklifnoma.jpg',{type:'image/jpeg'})}
- music();const st=c.captureStream(30);dest.stream.getAudioTracks().forEach(a=>st.addTrack(a));
- const rec=new MediaRecorder(st,{mimeType:type,videoBitsPerSecond:2500000}),parts=[];rec.ondataavailable=e=>parts.push(e.data);
+ const c=$('k_cv'),type=MIME(),gif=fmt=='gif';
+ if(!type||fmt=='photo'){cancelAnimationFrame(raf);frame(c.getContext('2d'),7.5);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.9));loop();return new File([b],'taklifnoma.jpg',{type:'image/jpeg'})}
+ const st=c.captureStream(gif?20:30);if(!gif){music();dest.stream.getAudioTracks().forEach(a=>st.addTrack(a))}
+ const rec=new MediaRecorder(st,{mimeType:type,videoBitsPerSecond:gif?900000:2500000}),parts=[];rec.ondataavailable=e=>parts.push(e.data);
  t0=performance.now();rec.start();for(let i=8;i>0;i--){say(`🎬 Video tayyorlanmoqda… ${i}. Oynani yopmang.`);await new Promise(r=>setTimeout(r,1000))}
  await new Promise(r=>{rec.onstop=r;rec.stop()});return new File([new Blob(parts,{type:'video/mp4'})],'taklifnoma.mp4',{type:'video/mp4'});
 }
+let fmt='video';
+const mb=f=>(f.size/1048576).toFixed(1)+' MB';
 const say=t=>{$('k_st').textContent=t};
 async function call(body){const s=(await sb.auth.getSession()).data.session;if(!s)throw new Error('Avval platformaga kiring');
  const r=await fetch(FN,{method:'POST',headers:{Authorization:'Bearer '+s.access_token},body}),j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Server funksiyasi topilmadi ('+r.status+')');return j}
@@ -45,16 +47,17 @@ function open_(){
  const d=document.createElement('div');d.id='tk';d.innerHTML=`<div><button id="k_x">✖ Yopish</button><h2>📣 Taklifnoma</h2><canvas id="k_cv" width="720" height="720"></canvas><br>
  <input id="k_cls" placeholder="Sinf" maxlength="20"><input id="k_sub" placeholder="Fan" maxlength="30"><input id="k_test" placeholder="Test nomi" maxlength="60"><input id="k_time" type="datetime-local" aria-label="O‘yin vaqti">
  <div><select id="k_grp"><option value="">Guruhlar yuklanmoqda…</option></select><button id="k_link">➕ Guruh ulash</button></div>
- <div id="k_how"></div><button class="go" id="k_send">🚀 Guruhga yuborish</button><button id="k_share">📱 O‘zim ulashaman</button><p id="k_st"></p></div>`;
+ <div id="k_fmt"><button data-f="video" class="on">🎬 Video<small>musiqali</small></button><button data-f="gif">🎞 GIF<small>ovozsiz, yengil</small></button><button data-f="photo">🖼 Rasm<small>eng yengil</small></button></div><div id="k_how"></div><button class="go" id="k_send">🚀 Guruhga yuborish</button><button id="k_share">📱 O‘zim ulashaman</button><p id="k_st"></p></div>`;
  document.body.append(d);$('k_cls').value=p[1]||'';$('k_sub').value=p[2]||'';$('k_test').value=p[3]||(src==='Zakovat Shtab'?'':src);
  const h=document.createElement('div');new QRCode(h,{text:link(),width:320,height:320});qr=h.querySelector('canvas');t0=performance.now();loop();groups();
  $('k_x').onclick=()=>{cancelAnimationFrame(raf);d.remove()};
  $('k_link').onclick=async()=>{try{const j=await call(form({action:'code'}));
    $('k_how').innerHTML=`<p>1) @zakovatshow_uz_bot ni guruhga qo‘shing.<br>2) Guruhga shu xabarni yuboring:<br><b>/ulash@zakovatshow_uz_bot ${j.code}</b><br>3) <button id="k_chk">✔ Tekshirish</button></p>`;
    $('k_chk').onclick=async()=>{try{const r=await call(form({action:'link'}));say('✅ Ulandi: '+r.title);$('k_how').innerHTML='';groups()}catch(e){say(e.message)}}}catch(e){say(e.message)}};
+ fmt='video';let ready;
+ d.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{fmt=b.dataset.f;d.querySelectorAll('[data-f]').forEach(x=>x.classList.toggle('on',x==b));ready=null;$('k_share').textContent='📱 O‘zim ulashaman';say(fmt!='photo'&&!MIME()?'Bu brauzer video yoza olmaydi, rasm yuboriladi.':'')});
  $('k_send').onclick=async e=>{if(!val('k_grp'))return say('Avval guruh ulang');const b=e.target;b.disabled=true;
-  try{const file=await make();say('📤 Yuborilmoqda…');await call(form({action:'send',chat:val('k_grp'),caption:caption(),url:link(),file}));say('✅ Guruhga yuborildi!')}catch(x){say(x.message)}b.disabled=false};
- let ready;
+  try{const file=await make();say(`📤 Yuborilmoqda (${mb(file)})…`);await call(form({action:'send',chat:val('k_grp'),caption:caption(),url:link(),kind:fmt,file}));say(`✅ Guruhga yuborildi (${mb(file)})`)}catch(x){say(x.message)}b.disabled=false};
  $('k_share').onclick=async e=>{const b=e.target;b.disabled=true;
   try{if(!ready){ready=await make();b.textContent='📤 Ulashish';say('Tayyor. Tugmani yana bir bosing.')}
    else if(navigator.canShare?.({files:[ready]}))await navigator.share({files:[ready],text:caption()});
