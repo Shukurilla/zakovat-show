@@ -564,14 +564,14 @@ async function tick(){
 function join(){
  token=code&&localStorage.getItem('sh_'+code);if(token)return tick();
  let av='🦁';
- m.innerHTML=`<h1>🧠 Zakovat Shtab</h1><div class="box"><input id="c" inputmode="numeric" placeholder="O‘yin kodi" value="${esc(code||'')}"><br><input id="n" maxlength="30" placeholder="Ism va familiya"><div class="em">${['🦁','🦊','🐼','🐯','🦅','🐬','🚀','⚽','🎸','🌟','🧠','👑'].map((e,i)=>`<button class="${i?'':'on'}">${e}</button>`).join('')}</div><button class="go" id="j">Qo‘shilish</button></div>`;
+ m.innerHTML=`<h1>🧠 Online Zakovat</h1><div class="box"><input id="c" inputmode="numeric" placeholder="O‘yin kodi" value="${esc(code||'')}"><br><input id="n" maxlength="30" placeholder="Ism va familiya"><div class="em">${['🦁','🦊','🐼','🐯','🦅','🐬','🚀','⚽','🎸','🌟','🧠','👑'].map((e,i)=>`<button class="${i?'':'on'}">${e}</button>`).join('')}</div><button class="go" id="j">Qo‘shilish</button></div>`;
  m.querySelectorAll('.em button').forEach(b=>b.onclick=()=>{av=b.textContent;m.querySelectorAll('.em button').forEach(x=>x.classList.toggle('on',x==b))});
  $('j').onclick=async()=>{try{code=$('c').value.trim();token=await rpc('sh_join',{p_code:code,p_name:$('n').value,p_av:av});localStorage.setItem('sh_'+code,token);last='';tick()}catch(e){fail(e)}};
 }
 async function teacher(){
  if(code)return tick();
  if(!(await sb.auth.getSession()).data.session){m.innerHTML='<div class="box">Avval platformaga kiring. <a href="index.html" style="color:#9fd4ff">Kirish</a></div>';return}
- m.innerHTML='<h1>🧠 Zakovat Shtab</h1><div class="box"><input id="t" maxlength="80" placeholder="O‘yin nomi" value="Zakovat Shtab"><button class="go" id="mk">Zalni ochish</button><br><a href="index.html" style="color:#9fd4ff">🏠 Bosh sahifa</a></div>';
+ m.innerHTML='<h1>🧠 Online Zakovat</h1><div class="box"><input id="t" maxlength="80" placeholder="O‘yin nomi" value="Online Zakovat"><button class="go" id="mk">Zalni ochish</button><br><a href="index.html" style="color:#9fd4ff">🏠 Bosh sahifa</a></div>';
  $('mk').onclick=async()=>{try{code=await rpc('sh_create',{p_title:$('t').value});history.replaceState(0,'','?host='+code);tick()}catch(e){fail(e)}};
 }
 if(host)teacher().catch(fail);else join();

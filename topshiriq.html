@@ -255,6 +255,7 @@ async function finish(){
 async function result(fresh){
  const i=await rpc('asg_info',{p_code:code});
  box(`<h1>🏆 ${esc(S.title)}</h1><div class="box me">${esc(S.name)}<div class="score">${S.score} / ${S.total*100}</div>To‘liq to‘g‘ri: <b>${S.correct} / ${S.total}</b></div>
+ <div class="box" style="text-align:center">${(p=>`<div style="font-size:64px">${p>=80?'👑':p>=50?'📘':'🌱'}</div><h2 style="margin:4px">Darajangiz: ${p>=80?'Usta':p>=50?'Bilimdon':'Boshlovchi'}</h2><div>${p}%</div>`)(Math.round(S.score/(S.total*100||1)*100))}</div>
  ${i?.status=='open'&&i.max_tries>1?'<button class="go" id="again">Yana urinish</button>':''}
  ${S.qs?S.qs.map((q,k)=>`<div class="box"><b>${k+1}-savol${S.picked[k]?'':' (javobsiz)'}</b><div>${clean(q.q)}</div>${q.t=='puzzle'?`<img src="${esc(q.img)}" alt="pazl">`:q.t=='memory'?'':'<div>✔ '+q.c.map((c,j)=>(q.t&&q.t!='fill'?face(q.l[j])+': ':'')+face(q.o[c])).join('; ')+'</div>'}</div>`).join(''):'<div class="box">Javoblar hozir ko‘rsatilmaydi.</div>'}`,'end');
  if(fresh){tune([523,659,784,1047],.12,.3);if(S.correct)confetti()}

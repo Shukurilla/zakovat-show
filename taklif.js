@@ -1,13 +1,17 @@
-// Zakovat: animatsion taklifnoma (Oltin teleshou). Sahifadagi Telegram tugmasi yoniga o'zi qo'shiladi.
+// Zakovat: animatsion taklifnoma (uch xil uslub). Sahifadagi Telegram tugmasi yoniga o'zi qo'shiladi.
 (()=>{
 const FN='https://tdqxrkbvizgwkmooixgt.supabase.co/functions/v1/taklif',$=i=>document.getElementById(i);
 const css=document.createElement('style');css.textContent=`#tk{position:fixed;inset:0;z-index:100;overflow:auto;background:#050b18f5;color:#fff;font:600 15px Arial;text-align:center}#tk>div{max-width:520px;margin:auto;padding:12px}#tk canvas{width:100%;max-width:400px;border-radius:18px;border:2px solid #d3a83a}#tk input,#tk select,#tk button,.tkb{font:inherit;margin:3px;padding:10px 12px;border-radius:12px;border:1px solid #3d5a80;background:#10213d;color:#fff;cursor:pointer}#tk input,#tk select{width:calc(50% - 10px);box-sizing:border-box}#k_fmt{display:flex;gap:6px}#k_fmt button{flex:1}#k_fmt small{display:block;font-weight:400;opacity:.75;font-size:11px}#tk #k_fmt .on,#tk .go,.tkb{background:linear-gradient(#f8e08f,#d3a83a);color:#2b1b00;border:0;font-weight:900}`;document.head.append(css);
+const KIND=location.pathname.endsWith('havolalarim.html')?'level':location.pathname.endsWith('shtab.html')?'team':'solo';
+const T={team:{name:'ONLINE ZAKOVAT',hook:['JAMOANGIZ','TAYYORMI?'],motto:'Jamoa bo‘lib bellashing!',bg:['#4a2a8a','#1c1150'],time:'Yig‘ilamiz',cta:'JAMOAGA QO‘SHILING!',pod:'G‘OLIB JAMOALAR',steps:['🥇 1-o‘rin','🥈 2-o‘rin','🥉 3-o‘rin'],ic:['👥','👥','👥']},
+ solo:{name:'YAKKA BELLASHUV',hook:['ENG KUCHLISI','SIZMI?'],motto:'Shaxsiy bilimingizni sinang!',bg:['#8a1f3d','#3a0c22'],time:'Boshlanadi',cta:'BELLASHUVGA QO‘SHILING!',pod:'KIM CHEMPION?',steps:['🥇 1-o‘rin','🥈 2-o‘rin','🥉 3-o‘rin'],ic:['🏆','⭐','🔥']},
+ level:{name:'DARAJA SINOVI',hook:['DARAJANGIZ','QANDAY?'],motto:'Bo‘sh vaqtingizda kiring!',bg:['#0f6b5c','#062a35'],time:'Muddat',cta:'SINOVNI BOSHLANG!',pod:'DARAJANGIZNI ANIQLANG',steps:['👑 Usta','📘 Bilimdon','🌱 Boshlovchi'],ic:['80%+','50%+','0%+']}}[KIND];
 const link=()=>location.pathname.endsWith('havolalarim.html')?R.u:location.origin+location.pathname+'?code='+code;
 let qr,raf,t0,dest,ac;
 const val=i=>$(i).value.trim();
 const MONTHS='yanvar,fevral,mart,aprel,may,iyun,iyul,avgust,sentabr,oktabr,noyabr,dekabr'.split(',');
 const when=()=>{const v=$('k_time').value;if(!v)return'';const d=new Date(v),z=n=>String(n).padStart(2,'0');return `${d.getDate()}-${MONTHS[d.getMonth()]}, ${z(d.getHours())}:${z(d.getMinutes())}`};
-const caption=()=>['🔥 ONLINE ZAKOVAT!',[val('k_cls'),val('k_sub')].filter(Boolean).join(' · ')&&'📚 '+[val('k_cls'),val('k_sub')].filter(Boolean).join(' · '),val('k_test')&&'🎯 '+val('k_test'),when()&&'⏰ '+when(),'👉 '+link(),'Keling, bilimingizni sinang!'].filter(Boolean).join('\n');
+const caption=()=>[`🔥 ${T.name}! ${T.motto}`,[val('k_cls'),val('k_sub')].filter(Boolean).join(' · ')&&'📚 '+[val('k_cls'),val('k_sub')].filter(Boolean).join(' · '),val('k_test')&&'🎯 '+val('k_test'),when()&&`⏰ ${T.time}: ${when()}`+(KIND=='level'?' gacha':''),'👉 '+link(),'👉 '+T.cta].filter(Boolean).join('\n');
 // ---------- sirli savol: tanlangan testdan tasodifiy ----------
 let mys='',pool=[],lib=[];
 const rpc_=async(f,a)=>{const r=await sb.rpc(f,a);if(r.error)throw r.error;return r.data};
@@ -35,27 +39,39 @@ function wheel(x,cx,cy,R,t,rot){
 }
 function lines(x,s,max){x.font='900 42px Arial';const r=[''];for(const w of s.split(' ')){const n=r[r.length-1]+' '+w;if(x.measureText(n).width>max&&r[r.length-1])r.push(w);else r[r.length-1]=n.trim()}return r.slice(0,6)}
 function frame(x,t){
- const g=x.createRadialGradient(360,300,30,360,360,600);g.addColorStop(0,'#4a2a8a');g.addColorStop(.55,'#1c1150');g.addColorStop(1,'#070418');x.fillStyle=g;x.fillRect(0,0,720,720);
+ const g=x.createRadialGradient(360,300,30,360,360,600);g.addColorStop(0,T.bg[0]);g.addColorStop(.55,T.bg[1]);g.addColorStop(1,'#070418');x.fillStyle=g;x.fillRect(0,0,720,720);
  x.save();x.translate(360,330);x.rotate(t*.25);x.fillStyle='#ffd84d12';for(let i=0;i<14;i++){x.rotate(Math.PI/7);x.beginPath();x.moveTo(0,0);x.lineTo(620,-55);x.lineTo(620,55);x.fill()}x.restore();
  for(let i=0;i<60;i++){x.globalAlpha=Math.abs(Math.sin(t*3+i));x.fillStyle='#fff';x.fillRect((i*137)%720,(i*97)%640,3,3)}x.globalAlpha=1;
- const s=t<1?0:t<2.8?(mys?1:0):t<4.6?2:t<6?3:4;
- if(s==0){const z=1+.3*(1-out(t/.35));text(x,'BILIMINGIZGA',250,86,'#fff',z);text(x,'ISHONASIZMI?',370,86,'#ffd84d',z);text(x,'⚡ ONLINE ZAKOVAT ⚡',480,36,'#9fe0ff')}
- if(s==1){const k=t-1;text(x,'🔒 SIRLI SAVOL',100,46,'#ffd84d',back(k/.4));const L=lines(x,mys,560),h=L.length*54+60,y=360-h/2;
+ const s=t<1?0:t<2.8?1:t<4.6?2:t<6?3:t<8?4:5;
+ if(s==0){const z=1+.3*(1-out(t/.35));text(x,T.hook[0],250,82,'#fff',z);text(x,T.hook[1],370,86,'#ffd84d',z);text(x,'⚡ '+T.name+' ⚡',480,38,'#9fe0ff')}
+ if(s==1&&(KIND=='team'||!mys)){const k=t-1;['#ff6b7a','#5ea8ff','#5be08f'].forEach((c,i)=>{const e=back((k-i*.2)/.6),a=i*2.094-1.57,r=150+(1-e)*500;x.fillStyle=c;x.beginPath();x.arc(360+Math.cos(a)*r,310+Math.sin(a)*r,88,0,7);x.fill();x.font='70px Arial';x.textAlign='center';x.fillText(KIND=='team'?'👥':'🎯',360+Math.cos(a)*r,335+Math.sin(a)*r)});text(x,T.motto,600,46,'#fff',back((k-.7)/.4))}
+ else if(s==1){const k=t-1;text(x,'🔒 SIRLI SAVOL',100,46,'#ffd84d',back(k/.4));const L=lines(x,mys,560),h=L.length*54+60,y=360-h/2;
   x.fillStyle='#fffdf4';x.strokeStyle=gold(x,0,720);x.lineWidth=8;x.beginPath();x.roundRect(40,y,640,h,30);x.fill();x.stroke();
   x.fillStyle='#1b1440';x.font='900 42px Arial';x.textAlign='center';const shown=Math.floor(out(k/1)*mys.length);let c=0;L.forEach((l,i)=>{x.fillText(l.slice(0,Math.max(0,shown-c)),360,y+68+i*54);c+=l.length+1});
   if(k>1)text(x,'Javobini bilasizmi? 🤔',600,42,'#fff',back((k-1)/.35)*(1+.05*Math.sin(t*16)))}
- if(s==2){const k=t-2.8;wheel(x,360,285,235*back(k/.5),t,11*out(k/1.8));text(x,'ONLINE ZAKOVAT',600,66,'#ffe27a',back((k-.35)/.4));if(k<.25){x.fillStyle=`rgba(255,255,255,${1-k*4})`;x.fillRect(0,0,720,720)}}
+ if(s==2){const k=t-2.8;
+  if(KIND=='team')wheel(x,360,285,235*back(k/.5),t,11*out(k/1.8));
+  if(KIND=='solo'){x.save();x.translate(360,300);x.scale(back(k/.5),back(k/.5));x.fillStyle=gold(x,-200,200);x.beginPath();x.arc(0,0,210,0,7);x.fill();x.fillRect(-30,-245,60,45);x.fillStyle='#1a0f38';x.beginPath();x.arc(0,0,180,0,7);x.fill();
+   x.fillStyle='#ff5d6c';x.beginPath();x.moveTo(0,0);x.arc(0,0,165,-1.57,-1.57+k/1.8*6.283);x.fill();x.strokeStyle='#fff';x.lineWidth=10;x.beginPath();x.moveTo(0,0);x.lineTo(Math.cos(k*5-1.57)*140,Math.sin(k*5-1.57)*140);x.stroke();x.restore()}
+  if(KIND=='level')['🌱','📘','👑'].forEach((e,i)=>{const hh=(130+i*110)*out((k-i*.35)/.5),px=90+i*190;if(hh>0){x.fillStyle=gold(x,px,px+160);x.fillRect(px,540-hh,160,hh);x.font='76px Arial';x.textAlign='center';x.fillText(e,px+80,520-hh)}});
+  text(x,T.name,610,60,'#ffe27a',back((k-.35)/.4));if(k<.25){x.fillStyle=`rgba(255,255,255,${1-k*4})`;x.fillRect(0,0,720,720)}}
  if(s==3){const k=t-4.6,dx=(1-back(k/.45))*720;x.save();x.translate(dx,0);x.fillStyle=gold(x,60,660);x.beginPath();x.roundRect(50,90,620,490,34);x.fill();x.fillStyle='#160d36';x.beginPath();x.roundRect(64,104,592,462,26);x.fill();
   x.fillStyle='#070418';for(const px of [64,656]){x.beginPath();x.arc(px,400,24,0,7);x.fill()}x.setLineDash([12,10]);x.strokeStyle='#ffd84d';x.lineWidth=3;x.beginPath();x.moveTo(96,400);x.lineTo(624,400);x.stroke();x.setLineDash([]);
-  text(x,'🎟 TAKLIF CHIPTASI',165,34,'#9fe0ff');text(x,[val('k_cls'),val('k_sub')].filter(Boolean).join(' · ')||'Barcha bilimdonlar',255,56,'#fff',1,550);text(x,val('k_test')||'Zakovat Show',345,48,'#ffd84d',1,550);text(x,'⏰ '+(when()||'Hozir qo‘shiling'),480,46,'#fff',1+.04*Math.sin(t*14),550);x.restore()}
- if(s==4){const k=t-6;text(x,'SKANERLANG YOKI HAVOLANI BOSING',62,34,'#fff');x.shadowColor='#ffd84d';x.shadowBlur=30+15*Math.sin(t*10);x.fillStyle='#fff';x.beginPath();x.roundRect(195,88,330,330,24);x.fill();x.shadowBlur=0;if(qr)x.drawImage(qr,210,103,300,300);
+  text(x,'🎟 TAKLIF CHIPTASI',165,34,'#9fe0ff');text(x,[val('k_cls'),val('k_sub')].filter(Boolean).join(' · ')||'Barcha bilimdonlar',255,56,'#fff',1,550);text(x,val('k_test')||'Zakovat Show',345,48,'#ffd84d',1,550);text(x,when()?`⏰ ${T.time}: ${when()}`:'⏰ Hozir qo‘shiling',480,46,'#fff',1+.04*Math.sin(t*14),550);x.restore()}
+ if(s==4){const k=t-6;text(x,T.pod,70,48,'#ffd84d',back(k/.35));
+  // 3-, 2-, keyin 1-o'rin ko'tariladi
+  [[1,40,250,'#e6ecf2'],[0,260,340,'#ffd23f'],[2,480,180,'#f0a060']].forEach(([i,px,hh,c],n)=>{const at=[.45,.9,.1][n],e=back((k-at)/.45);if(k<at)return;const top=620-hh*e;x.fillStyle=c;x.beginPath();x.roundRect(px,top,200,hh*e,[18,18,0,0]);x.fill();
+   x.fillStyle='#1b1440';x.textAlign='center';x.font='900 30px Arial';x.fillText(T.steps[i],px+100,top+50,185);x.font=KIND=='level'?'900 38px Arial':'64px Arial';x.fillText(T.ic[i],px+100,top+115);
+   x.font='70px Arial';x.fillText(i==0?'👑':'🎉',px+100,top-22+Math.sin(t*9+n)*8)});
+  if(k>1)for(let b=0;b<4;b++){const age=((k-1)*1.6+b*.27)%1,cx=110+b*170,cy=140+(b%2)*70;x.globalAlpha=1-age;x.fillStyle=`hsl(${b*90+k*120},95%,66%)`;for(let j=0;j<22;j++){const a=j*.2856;x.beginPath();x.arc(cx+Math.cos(a)*age*110,cy+Math.sin(a)*age*110,5,0,7);x.fill()}x.globalAlpha=1}}
+ if(s==5){const k=t-8;text(x,'SKANERLANG YOKI HAVOLANI BOSING',62,34,'#fff');x.shadowColor='#ffd84d';x.shadowBlur=30+15*Math.sin(t*10);x.fillStyle='#fff';x.beginPath();x.roundRect(195,88,330,330,24);x.fill();x.shadowBlur=0;if(qr)x.drawImage(qr,210,103,300,300);
   const m=/code=(\d{6})/.exec(link());if(m)text(x,'KOD: '+m[1],478,48,'#ffd84d');
-  if(k<1.2)text(x,String(3-Math.floor(k/.4)),590,110,'#ff7b8a',1.6-.6*out((k%.4)/.3));else{text(x,'QO‘SHILING! 🚀',580,90,'#7dffa8',back((k-1.2)/.3))
+  if(k<1.2)text(x,String(3-Math.floor(k/.4)),590,110,'#ff7b8a',1.6-.6*out((k%.4)/.3));else{text(x,T.cta,580,58,'#7dffa8',back((k-1.2)/.3))
    for(let i=0;i<60;i++){const px=(i*149)%720,py=((k-1.2)*420+i*61)%640;if(px>185&&px<535&&py<430)continue;x.fillStyle=`hsl(${i*47},95%,62%)`;x.save();x.translate(px,py);x.rotate(t*6+i);x.fillRect(-5,-8,10,16);x.restore()}}}
  // pastdagi doimiy tasma
- x.fillStyle=gold(x,0,720);x.fillRect(0,646,720,74);x.fillStyle='#1b1440';x.textAlign='center';x.font='900 32px Arial';x.fillText(['📅 '+(when()||'Bugun'),val('k_sub')||'Zakovat'].join('  •  '),360,694,680);
+ x.fillStyle=gold(x,0,720);x.fillRect(0,646,720,74);x.fillStyle='#1b1440';x.textAlign='center';x.font='900 32px Arial';x.fillText(['📅 '+(when()||'Bugun')+(KIND=='level'&&when()?' gacha':''),val('k_sub')||'Zakovat'].join('  •  '),360,694,680);
 }
-function loop(){const c=$('k_cv');if(!c)return;frame(c.getContext('2d'),((performance.now()-t0)/1000)%8);raf=requestAnimationFrame(loop)}
+function loop(){const c=$('k_cv');if(!c)return;frame(c.getContext('2d'),((performance.now()-t0)/1000)%10);raf=requestAnimationFrame(loop)}
 function music(){ac=ac||new AudioContext();ac.resume();dest=ac.createMediaStreamDestination();const t0=ac.currentTime;
  const tone=(f,at,d,type='triangle',v=.22,to)=>{const o=ac.createOscillator(),g=ac.createGain(),t=t0+at;o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(dest);o.start(t);o.stop(t+d)};
  const boom=at=>tone(160,at,.7,'sine',.7,38);
@@ -63,17 +79,18 @@ function music(){ac=ac||new AudioContext();ac.resume();dest=ac.createMediaStream
  for(const b of [1,1.55,2.1,2.45]){tone(70,b,.18,'sine',.6);tone(62,b+.16,.18,'sine',.45)}
  boom(2.8);tone(200,2.8,1,'sawtooth',.07,1600);for(let i=0,at=2.9;at<4.5;i++){tone(1200,at,.03,'square',.08);at+=.05+i*.006}
  [523,659,784,1047,988,784,1047,1319].forEach((f,i)=>tone(f,4.6+i*.17,.3));
- [6,6.4,6.8].forEach(at=>{tone(880,at,.2,'square',.14);tone(90,at,.2,'sine',.5)});
- boom(7.2);[523,659,784,1047].forEach(f=>tone(f,7.2,.8,'triangle',.18));
+ for(let at=6;at<7;at+=.07)tone(90+at*8,at,.06,'square',.12);[523,659,784,1047,1319].forEach((f,i)=>tone(f,7+i*.11,.35,'triangle',.22));[0,1,2,3].forEach(i=>boom(7.1+i*.22));
+ [8,8.4,8.8].forEach(at=>{tone(880,at,.2,'square',.14);tone(90,at,.2,'sine',.5)});
+ boom(9.2);[523,659,784,1047].forEach(f=>tone(f,9.2,.8,'triangle',.18));
 }
 const MIME=()=>['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4'].find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m));
 // MP4 yozib bo'lmaydigan brauzerda afisha rasmi beriladi
 async function make(){
  const c=$('k_cv'),type=MIME(),gif=fmt=='gif';
- if(!type||fmt=='photo'){cancelAnimationFrame(raf);frame(c.getContext('2d'),7.9);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.9));loop();return new File([b],'taklifnoma.jpg',{type:'image/jpeg'})}
+ if(!type||fmt=='photo'){cancelAnimationFrame(raf);frame(c.getContext('2d'),9.9);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.9));loop();return new File([b],'taklifnoma.jpg',{type:'image/jpeg'})}
  const st=c.captureStream(gif?20:30);if(!gif){music();dest.stream.getAudioTracks().forEach(a=>st.addTrack(a))}
  const rec=new MediaRecorder(st,{mimeType:type,videoBitsPerSecond:gif?900000:2500000}),parts=[];rec.ondataavailable=e=>parts.push(e.data);
- t0=performance.now();rec.start();for(let i=8;i>0;i--){say(`🎬 Video tayyorlanmoqda… ${i}. Oynani yopmang.`);await new Promise(r=>setTimeout(r,1000))}
+ t0=performance.now();rec.start();for(let i=10;i>0;i--){say(`🎬 Video tayyorlanmoqda… ${i}. Oynani yopmang.`);await new Promise(r=>setTimeout(r,1000))}
  await new Promise(r=>{rec.onstop=r;rec.stop()});return new File([new Blob(parts,{type:'video/mp4'})],'taklifnoma.mp4',{type:'video/mp4'});
 }
 let fmt='video';
@@ -92,9 +109,10 @@ function open_(){
  <input id="k_cls" placeholder="Sinf" maxlength="20"><input id="k_sub" placeholder="Fan" maxlength="30"><input id="k_test" placeholder="Test nomi" maxlength="60"><input id="k_time" type="datetime-local" aria-label="O‘yin vaqti">
  <div><select id="k_grp"><option value="">Guruhlar yuklanmoqda…</option></select><button id="k_link">➕ Guruh ulash</button></div>
  <div id="k_fmt"><button data-f="video" class="on">🎬 Video<small>musiqali</small></button><button data-f="gif">🎞 GIF<small>ovozsiz, yengil</small></button><button data-f="photo">🖼 Rasm<small>eng yengil</small></button></div><div id="k_how"></div><button class="go" id="k_send">🚀 Guruhga yuborish</button><button id="k_share">📱 O‘zim ulashaman</button><p id="k_st"></p></div>`;
- document.body.append(d);$('k_cls').value=p[1]||'';$('k_sub').value=p[2]||'';$('k_test').value=p[3]||(src==='Zakovat Shtab'?'':src);
+ document.body.append(d);$('k_cls').value=p[1]||'';$('k_sub').value=p[2]||'';$('k_test').value=p[3]||(src==='Online Zakovat'?'':src);
  const h=document.createElement('div');new QRCode(h,{text:link(),width:320,height:320});qr=h.querySelector('canvas');t0=performance.now();mys='';pool=[];loop();groups();
  $('k_pick').onchange=e=>pickTest(e.target.value);$('k_new').onclick=()=>{reroll();ready=null;t0=performance.now()-1000};loadTests(src);
+ if(KIND=='level')try{const d=new Date(R.x.closes_at);$('k_time').value=new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,16)}catch(e){}
  $('k_x').onclick=()=>{cancelAnimationFrame(raf);d.remove()};
  $('k_link').onclick=async()=>{try{const j=await call(form({action:'code'}));
    $('k_how').innerHTML=`<p>1) @zakovatshow_uz_bot ni guruhga qo‘shing.<br>2) Guruhga shu xabarni yuboring:<br><b>/ulash@zakovatshow_uz_bot ${j.code}</b><br>3) <button id="k_chk">✔ Tekshirish</button></p>`;
