@@ -98,6 +98,10 @@ button:active{transform:scale(.95)}@keyframes rise{from{opacity:0;transform:tran
 .chd{display:flex;align-items:flex-start;gap:6px;border-bottom:1px solid #ffffff1a;padding-bottom:6px}.chd>b{font-size:22px;line-height:32px}.chd>button{margin:0;padding:4px 9px;font-size:16px}.chd .ros{flex:1;min-width:0;margin:0;padding:3px 0 0;border:0}
 .say{display:flex;gap:5px;align-items:center}.say button{margin:0;padding:8px 9px;flex:none}.say #msg{flex:1;min-width:60px;width:auto;margin:0}
 main{padding-bottom:70px}
+#lob{max-width:640px;margin:0 auto 80px;padding:0 14px}.lobbox{text-align:left}.lobbox small{opacity:.65;font-size:12px}#llog{height:260px;overflow-y:auto;margin:8px 0}.jn{text-align:center;font-size:12px;opacity:.6;margin:4px}
+.msg.tch{background:#5a4310;border:1px solid #ffd84d}.pin{margin-top:8px;padding:10px;border-radius:14px;background:linear-gradient(#fff6c4,#ffe27a);color:#1b1440;font-weight:900;animation:pop .5s}.md button{padding:0 5px;margin:0 1px;font-size:12px}
+.meter{position:relative;height:24px;margin-top:8px;border-radius:99px;background:#ffffff18;overflow:hidden}.meter i{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,#22b573,#7dffa8);transition:width .6s}.meter span{position:relative;display:block;text-align:center;font-size:13px;line-height:24px}
+.rx{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}.rx button{margin:0;padding:6px 10px}.fl{position:fixed;bottom:20px;z-index:12;font-size:38px;font-style:normal;pointer-events:none;animation:flup 2.5s ease-out forwards}@keyframes flup{to{translate:0 -75vh;opacity:0;scale:1.6}}
 @media(prefers-reduced-motion:reduce){#cut{display:none}*{animation:none!important}}
 </style></head><body><main id="m"></main><div id="over" hidden></div><button id="snd" aria-label="Ovoz">🔊</button><button id="auto" hidden></button>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -356,7 +360,7 @@ function scoreboard(s){const e=$('board');if(!e||e.dataset.i==s.idx)return;e.dat
 // oldingi raundlardagi suhbatlar
 async function history_(){let l;try{l=await rpc('sh_history',{p_code:code,p_token:token})}catch(e){return fail(e)}
  $('hist')?.remove();const d=document.createElement('div');d.id='hist';let last='';
- d.innerHTML='<div><button>✖ Yopish</button><h2>📜 Suhbatlar tarixi</h2>'+(l.map(x=>{const k=x.rnd,head=k!==last?`<h3>${k}-raund</h3>`:'';last=k;return head+`<div class="msg"><small style="color:${C[x.grp-1]}">${host?x.grp+'-guruh · ':''}${esc(x.name)}</small> ${esc(x.txt)}</div>`}).join('')||'<p>Hali xabar yo‘q.</p>')+'</div>';
+ d.innerHTML='<div><button>✖ Yopish</button><h2>📜 Suhbatlar tarixi</h2>'+(l.map(x=>{const k=x.rnd,head=k!==last?`<h3>${k<0?'Kutish zali':k+'-raund'}</h3>`:'';last=k;return head+`<div class="msg"><small style="color:${C[x.grp-1]}">${host&&x.grp?x.grp+'-guruh · ':''}${esc(x.name)}</small> ${esc(x.txt)}</div>`}).join('')||'<p>Hali xabar yo‘q.</p>')+'</div>';
  d.querySelector('button').onclick=()=>d.remove();document.body.append(d)}
 function extras(s){
  m.querySelectorAll('[data-hist]').forEach(b=>b.onclick=history_);
@@ -554,12 +558,47 @@ async function tick(){
  clearTimeout(tick.t);
  try{const s=await rpc('sh_live',{p_code:code,p_token:token,p_have:Q?Q.i:-1});
   if(!s){if(!host){localStorage.removeItem('sh_'+code);return join()}m.innerHTML='<div class="box">O‘yin topilmadi.</div>';return}
-  S=s;if(!['lobby','consent','locked'].includes(s.phase)){play(s);extras(s);autoRun(s);fitAll();tick.t=setTimeout(tick,s.phase=='reveal'?400:850);return}
+  S=s;if(s.phase=='lobby'){if(!$('lob'))lobby()}else $('lob')?.remove();
+  if(!['lobby','consent','locked'].includes(s.phase)){play(s);extras(s);autoRun(s);fitAll();tick.t=setTimeout(tick,s.phase=='reveal'?400:850);return}
   const k=JSON.stringify([s.title,s.phase,s.groups,s.left>0,s.me,s.players,sel]);
   if(k!=last&&!drag){last=k;if(host&&s.phase!='lobby'&&!tick.g){G=s.groups;tick.g=1}draw()}
   if($('tm'))$('tm').textContent=s.left>0?'⏱ '+s.left:'';
  }catch(e){console.warn(e)}
  tick.t=setTimeout(tick,1300);
+}
+// ===== kutish zali: umumiy chat (o'yin boshlanguncha) =====
+let lobSeen=null,lobParty=false;
+const lobBox=()=>{let e=$('lob');if(e)return e;e=document.createElement('section');e.id='lob';
+ e.innerHTML=`<div class="box lobbox"><b>💬 Kutish zali</b><small> Hurmat bilan yozing, ustoz suhbatni ko‘rib turadi.</small><div id="lpin"></div>
+ <div class="meter"><i id="lbar"></i><span id="lcnt"></span></div><div id="llog"></div>
+ <div class="rx">${['👏','❤️','🔥','🚀','😄'].map(x=>`<button data-rx="${x}">${x}</button>`).join('')}${host?'<button id="llock"></button>':['👋 Salom!','💪 Tayyorman!','🔥 Omad!'].map(x=>`<button data-q="${x}">${x}</button>`).join('')}</div>
+ <div class="say"><input id="lin" maxlength="80" placeholder="Xabar yozing">${host?'<button id="lpinb" title="E’lon qilib qadash">📌</button>':''}<button id="lsend" class="go">➤</button></div><small id="lerr"></small></div>`;
+ m.after(e);
+ const say=async(txt,react)=>{try{await rpc('sh_lsay',{p_code:code,p_token:token,p_txt:txt||null,p_react:react||null});$('lerr').textContent='';return true}catch(x){$('lerr').textContent=x.message;return false}finally{lobby()}};
+ $('lsend').onclick=async()=>{const i=$('lin');if(i.value.trim()&&await say(i.value))i.value=''};$('lin').onkeydown=x=>{if(x.key=='Enter')$('lsend').click()};
+ e.querySelectorAll('[data-rx]').forEach(b=>b.onclick=()=>{floatUp(b.dataset.rx);say(null,b.dataset.rx)});
+ e.querySelectorAll('[data-q]').forEach(b=>b.onclick=async()=>{if(b.dataset.q.includes('Tayyor'))await rpc('sh_ready',{p_token:token}).catch(fail);say(b.dataset.q)});
+ if(host){$('llock').onclick=()=>mod('lock');$('lpinb').onclick=()=>{mod('pin',null,$('lin').value);$('lin').value=''}}
+ return e};
+const mod=async(p_action,p_id,p_txt)=>{try{await rpc('sh_lmod',{p_code:code,p_action,p_id,p_txt})}catch(x){fail(x)}lobby()};
+function floatUp(x){const e=document.createElement('i');e.className='fl';e.textContent=x;e.style.left=10+Math.random()*75+'vw';document.body.append(e);setTimeout(()=>e.remove(),2600);tone(600+Math.random()*500,0,.1,'sine',.06)}
+async function lobby(){
+ clearTimeout(lobby.t);
+ if(!S||S.phase!='lobby'){$('lob')?.remove();return}
+ try{const d=await rpc('sh_lobby',{p_code:code,p_token:token});if(d&&S.phase=='lobby'){lobBox();
+  const set=(id,h)=>{const e=$(id);if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h;return e}};
+  set('lpin',d.pin?`<div class="pin">📌 ${esc(d.pin)}${host?' <button data-unpin="1">×</button>':''}</div>`:'');
+  const pct=d.total?Math.round(d.ready*100/d.total):0;$('lbar').style.width=pct+'%';$('lcnt').textContent=`🔋 Tayyor: ${d.ready}/${d.total}`;
+  if(pct==100&&d.total>1&&!lobParty){lobParty=true;confetti();tune([523,659,784,1047],.1,.3)}if(pct<100)lobParty=false;
+  const log=set('llog',d.msgs.map(x=>x.kind=='join'?`<div class="jn">${esc(x.av)} ${esc(x.name)} keldi 👋</div>`:`<div class="msg ${x.pid==null?'tch':x.pid==S.me?.id?'own':''}"><small>${esc(x.av)} ${esc(x.name)}</small> ${esc(x.txt)}${host?` <span class="md"><button data-d="${x.id}" title="O‘chirish">🗑</button>${x.pid?`<button data-mu="${x.pid}" title="Yozishni to‘xtatish">${x.muted?'🔈':'🔇'}</button>`:''}<button data-p="${esc(x.txt)}" title="Qadash">📌</button></span>`:''}</div>`).join('')||'<div class="jn">Birinchi bo‘lib salom bering 👋</div>');
+  if(log)log.scrollTop=log.scrollHeight;
+  const off=!host&&(d.off||d.muted);$('lin').disabled=off;$('lin').placeholder=off?'Ustoz yozishni to‘xtatdi':'Xabar yozing';
+  if(host)$('llock').textContent=d.off?'🔓 Chatni ochish':'🔒 Chatni yopish';
+  const b=$('lob');b.querySelectorAll('[data-d]').forEach(x=>x.onclick=()=>mod('del',+x.dataset.d));b.querySelectorAll('[data-mu]').forEach(x=>x.onclick=()=>mod('mute',+x.dataset.mu));
+  b.querySelectorAll('[data-p]').forEach(x=>x.onclick=()=>mod('pin',null,x.dataset.p));b.querySelectorAll('[data-unpin]').forEach(x=>x.onclick=()=>mod('pin'));
+  if(lobSeen!=null)d.reacts.filter(r=>r.id>lobSeen).forEach(r=>floatUp(r.e));lobSeen=Math.max(lobSeen||0,...d.reacts.map(r=>r.id));
+ }}catch(e){console.warn(e)}
+ lobby.t=setTimeout(lobby,1600);
 }
 function join(){
  token=code&&localStorage.getItem('sh_'+code);if(token)return tick();
