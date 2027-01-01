@@ -27188,6 +27188,7 @@ html.zk-gate-still canvas{ visibility:hidden !important; }
         } catch (e) { say(tm, niceErr(e), 'err'); }
       };
     }
+    var demo = el('a', 'zkaGoogle', '▶ Ro‘yxatdan o‘tmasdan sinab ko‘rish'); demo.href = 'demo.html'; demo.style.cssText = 'text-decoration:none;display:block;text-align:center;box-sizing:border-box;background:linear-gradient(#5be9a8,#1d9e63);color:#04140c;margin-top:10px'; card.appendChild(demo);
     if (CFG.google || CFG.telegram) card.appendChild(el('div', 'zkaOr', 'yoki email bilan'));
     var name, subj;
     if (tab === 'signup') {

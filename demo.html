@@ -1,0 +1,60 @@
+<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Zakovat Show — namunaviy o‘yin</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;color:#fff;font:700 17px Arial,sans-serif;text-align:center;background:radial-gradient(ellipse at 50% 0,#4a2a8a,#160d3a 55%,#070418)}main{max-width:620px;margin:auto;padding:14px 14px 70px}
+h1{color:#ffe27a;margin:10px;font-size:clamp(28px,8vw,44px)}button,a.b{display:inline-block;font:inherit;color:#fff;background:#1b2a52;border:3px solid transparent;border-radius:16px;padding:13px 18px;margin:5px;cursor:pointer;text-decoration:none;transition:transform .15s}button:active{transform:scale(.95)}
+.go{background:linear-gradient(#fff0a8,#d3a017)!important;color:#241400!important;font-size:20px;box-shadow:0 8px 26px #d3a01766}.top{display:flex;justify-content:space-between;color:#ffe27a}
+.q{background:linear-gradient(160deg,#fffdf4,#ffe9a8);color:#1b1440;border:4px solid #ffc933;border-radius:22px;padding:20px;font-size:22px;margin:10px 0;animation:in .5s}
+.o{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px}.o button{margin:0;min-height:68px;animation:in .45s both}.o button:nth-child(4n+1){background:#d62f4b}.o button:nth-child(4n+2){background:#1668d6}.o button:nth-child(4n+3){background:#b87300}.o button:nth-child(4n){background:#1d8a47}
+.o .sel{border-color:#fff;transform:scale(1.03)}.o .yes{border-color:#7dffa8;box-shadow:0 0 22px #7dffa8}.o .no{opacity:.3}.o small{display:inline-block;background:#fff;color:#111;border-radius:50%;width:26px;line-height:26px;margin-right:8px}
+.bar{height:10px;border-radius:9px;background:#ffffff22;overflow:hidden}.bar i{display:block;height:100%;background:#7dffa8}
+@keyframes in{from{opacity:0;transform:translateY(22px) scale(.95)}}.wh{width:min(360px,86vw);margin:auto;filter:drop-shadow(0 0 24px #ffd84d77)}.wh svg{display:block;width:100%}.disc{transform-origin:100px 100px;transition:transform 3.2s cubic-bezier(.12,.7,.1,1)}.bulb{animation:bl 1s steps(2) infinite}.bulb.b{animation-delay:.5s}@keyframes bl{50%{opacity:.15}}
+.row{display:flex;justify-content:space-between;background:#101f42;border-radius:14px;padding:12px 16px;margin:6px 0}.row.me{border:3px solid #ffd84d}.pod{display:flex;gap:8px;align-items:flex-end;height:250px}.pod div{flex:1;border-radius:14px 14px 0 0;color:#241400;display:flex;flex-direction:column;justify-content:center;animation:up .8s both}@keyframes up{from{transform:translateY(260px);opacity:0}}
+.cf{position:fixed;top:-14px;width:9px;height:15px;animation:fall 3.5s linear forwards;pointer-events:none}@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}#snd{position:fixed;right:8px;bottom:8px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body><main id="m"></main><button id="snd" aria-label="Ovoz">🔊</button>
+<script>
+const Q=[
+{t:'one',q:'Quyosh sistemasidagi eng katta sayyora qaysi?',o:['Mars','Yupiter','Saturn','Neptun'],c:[1]},
+{t:'many',q:'Tub sonlarni belgilang (bir nechta javob)',o:['2','9','11','15'],c:[0,2]},
+{t:'seq',q:'Kichigidan kattasiga tartib bilan bosing',o:['Kilobayt','Bit','Megabayt','Bayt'],c:[1,3,0,2]},
+{t:'pair',q:'Davlat va poytaxtini juftlang',l:['O‘zbekiston','Fransiya','Yaponiya'],o:['Parij','Tokio','Toshkent'],c:[2,0,1]},
+{t:'one',q:'Normal bosimda suv ___ °C da qaynaydi.',o:['50','90','100','120'],c:[2]},
+{t:'one',q:'Tomonlari 12 sm va 8 sm bo‘lgan to‘g‘ri to‘rtburchak perimetri?',o:['20 sm','40 sm','96 sm','48 sm'],c:[1]}];
+const m=document.getElementById('m'),$=i=>document.getElementById(i),NAMES={one:'✅ Bir tanlovli',many:'☑️ Ko‘p tanlovli',seq:'↕ Tartiblang',pair:'🧩 Moslik'};
+let left=[],score=0,bots=[0,0],round=0,cur,sel=[],timer,ac,mute=false;
+const tone=(f,at=0,d=.15,v=.12,type='triangle')=>{if(mute||!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)};
+const tune=(a,gap=.1,d=.25)=>a.forEach((f,i)=>tone(f,i*gap,d));
+addEventListener('pointerdown',()=>{ac=ac||new AudioContext();ac.resume()});$('snd').onclick=()=>{mute=!mute;$('snd').textContent=mute?'🔇':'🔊'};
+const confetti=()=>{for(let i=0;i<90;i++){const c=document.createElement('i');c.className='cf';c.style.cssText=`left:${Math.random()*100}vw;background:hsl(${i*47},90%,62%);animation-delay:${Math.random()*1.5}s`;document.body.append(c);setTimeout(()=>c.remove(),5500)}};
+function start(){m.innerHTML=`<h1>🎡 ZAKOVAT SHOW</h1><div class="q">1 daqiqalik namunaviy o‘yin: barabanni aylantiring, savolga javob bering va ikki virtual raqib bilan bellashing!</div><button class="go" id="s">▶ O‘yinni boshlash</button><br><a class="b" href="index.html">← Platformaga qaytish</a>`;
+ $('s').onclick=()=>{left=Q.map((_,i)=>i);score=0;bots=[0,0];round=0;wheel()}}
+function wheel(){round++;const n=left.length,a=360/n,xy=(d,r)=>`${100+r*Math.sin(d*Math.PI/180)} ${100-r*Math.cos(d*Math.PI/180)}`,col=['#ff4d63','#ffb020','#22b573','#12b5cb','#4f6bff','#a259e6'];
+ const sec=left.map((q,k)=>(n==1?`<circle cx="100" cy="100" r="86" fill="${col[q]}"/>`:`<path d="M100 100L${xy(k*a,86)}A86 86 0 0 1 ${xy((k+1)*a,86)}Z" fill="${col[q]}" stroke="#ffe27a"/>`)+`<text x="100" y="36" transform="rotate(${(k+.5)*a} 100 100)" text-anchor="middle" font-size="15" font-weight="900" fill="#fff">${q+1}</text>`).join('');
+ const bulbs=[...Array(24).keys()].map(i=>{const [x,y]=xy(i*15,92).split(' ');return `<circle class="bulb ${i%2?'b':''}" cx="${x}" cy="${y}" r="2.4" fill="#fffbe0"/>`}).join('');
+ m.innerHTML=`<h1>${round}-RAUND</h1>${left.length==1?'<div>🔥 OXIRGI O‘YIN</div>':''}<div class="wh"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="98" fill="#d9a51d"/><circle cx="100" cy="100" r="88" fill="#160d3a"/><g class="disc" id="d">${sec}</g>${bulbs}<circle cx="100" cy="100" r="22" fill="#ffe27a"/><text x="100" y="108" text-anchor="middle" font-size="22" font-weight="900" fill="#160d3a">Z</text><path d="M89 1h22L100 27Z" fill="#fff6c4" stroke="#160d3a" stroke-width="2"/></svg></div><button class="go" id="spin">🎡 AYLANTIRISH</button>`;
+ $('spin').onclick=e=>{e.target.disabled=true;const k=Math.random()*n|0;cur=left.splice(k,1)[0];$('d').style.transform=`rotate(${1800-(k+.5)*a}deg)`;
+  for(let i=0,t=0;i<24;i++){t+=.04+i*i*.00045;tone(520+i%2*180,t,.04,.06,'square')}setTimeout(ask,3600)}}
+function ask(){const q=Q[cur];sel=[];let time=20;tune([523,659,784]);
+ m.innerHTML=`<div class="top"><span>${NAMES[q.t]}</span><span id="tm">⏱ 20</span></div><div class="bar"><i id="b" style="width:100%"></i></div><div class="q">${q.q}</div>${q.t=='pair'?'<div id="pl" class="q" style="font-size:18px"></div>':''}<div class="o">${q.o.map((o,i)=>`<button data-i="${i}" style="animation-delay:${i*.08}s">${o}</button>`).join('')}</div><button class="go" id="ok" disabled>✔ Tasdiqlash</button>`;
+ const paint=()=>{m.querySelectorAll('[data-i]').forEach(b=>{const i=+b.dataset.i,k=sel.indexOf(i);b.classList.toggle('sel',k>=0);b.innerHTML=(k>=0&&(q.t=='seq'||q.t=='pair')?`<small>${k+1}</small>`:'')+q.o[i]});
+  if(q.t=='pair')$('pl').innerHTML=q.l.map((l,k)=>`${k+1}. ${l} → <b>${sel[k]!=null?q.o[sel[k]]:'?'}</b>`).join('<br>');
+  $('ok').disabled=q.t=='one'||q.t=='many'?!sel.length:sel.length<q.c.length};paint();
+ m.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;tone(740,0,.07);sel=q.t=='one'?[i]:sel.includes(i)?sel.filter(x=>x!=i):[...sel,i];paint()});
+ $('ok').onclick=()=>done(time);
+ timer=setInterval(()=>{time--;$('tm').textContent='⏱ '+time;$('b').style.width=time*5+'%';if(time<=5&&time>0)tone(990,0,.1,.08,'square');if(time<=0)done(0)},1000)}
+function done(time){clearInterval(timer);const q=Q[cur],ord=q.t=='seq'||q.t=='pair',norm=a=>(ord?a:[...a].sort()).join();
+ const ok=norm(sel)==norm(q.c),pts=ok?100+time:0,old=score;score+=pts;bots=bots.map((v,i)=>v+(Math.random()<(i?.5:.65)?100+(Math.random()*10|0):0));
+ m.querySelectorAll('[data-i]').forEach(b=>{b.onclick=null;const i=+b.dataset.i;b.classList.remove('sel');b.classList.add(q.c.includes(i)?'yes':'no');if(ord)b.innerHTML=`<small>${q.c.indexOf(i)+1}</small>${q.o[i]}`});
+ if(q.t=='pair')$('pl').innerHTML=q.l.map((l,k)=>`${l} → <b>${q.o[q.c[k]]}</b>`).join('<br>');
+ if(ok)tune([523,659,784,1047]);else tune([220,165],.2,.35);
+ $('ok').outerHTML=`<h1>${ok?'✅ +'+pts:'❌ 0'}</h1>${table()}<button class="go" id="nx">${left.length?'Keyingi raund ▶':'Natijalar 🏆'}</button>`;
+ const el=$('me'),t0=performance.now();(function step(now){const k=Math.min(1,((now||t0)-t0)/1200);el.textContent=Math.round(old+(score-old)*k);if(k<1&&el.isConnected)requestAnimationFrame(step)})();
+ $('nx').onclick=()=>left.length?wheel():finish();$('nx').scrollIntoView({behavior:'smooth',block:'end'})}
+const rank=()=>[['Siz',score,1],['🤖 Bilimdonlar',bots[0]],['🤖 Zukkolar',bots[1]]].sort((a,b)=>b[1]-a[1]);
+const table=()=>rank().map((r,i)=>`<div class="row ${r[2]?'me':''}"><span>${['🥇','🥈','🥉'][i]} ${r[0]}</span><b ${r[2]?'id="me"':''}>${r[1]}</b></div>`).join('');
+function finish(){const r=rank(),col=['#ffd23f','#e6ecf2','#f0a060'];
+ m.innerHTML=`<h1>🏆 G‘OLIBLAR</h1><div class="pod">${[1,0,2].map(i=>`<div style="height:${[230,175,135][i]}px;background:${col[i]};animation-delay:${[2.4,1.3,.2][i]}s"><span style="font-size:42px">${['👑','🥈','🥉'][i]}</span>${r[i][0]}<br>${r[i][1]}</div>`).join('')}</div>
+ <div class="q">O‘z faningizdan shunday o‘yin yarating: 7 xil savol, jamoalar, onlayn bellashuv va tantanali taqdirlash.</div><a class="b go" href="index.html">🎁 Ro‘yxatdan o‘tish — 3 kun bepul</a><br><button id="re">🔁 Qayta o‘ynash</button>`;
+ tune([392,523],.15);setTimeout(()=>tune([440,587,740],.14),1200);setTimeout(()=>{tune([523,523,523,698,880,784,880,1047],.18,.4);confetti()},2500);$('re').onclick=start}
+start();
+</script></body></html>
