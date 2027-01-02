@@ -104,6 +104,7 @@ main{padding-bottom:70px}
 .rx{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}.rx button{margin:0;padding:6px 10px}.fl{position:fixed;bottom:20px;z-index:12;font-size:38px;font-style:normal;pointer-events:none;animation:flup 2.5s ease-out forwards}@keyframes flup{to{translate:0 -75vh;opacity:0;scale:1.6}}
 #lcd{text-align:center;padding:8px;margin-bottom:8px;border-radius:16px;background:#1b1150;border:2px solid #ffd84d}#lcd b{display:block;font-size:44px;color:#ffe27a;font-variant-numeric:tabular-nums}#lcd.hot{animation:pop .5s infinite;border-color:#ff5d6c}
 #go_{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:#070d1cf2;text-align:center;animation:pop .4s}#go_ span{display:block;font-size:110px;animation:ring .5s infinite}#go_ b{font-size:34px;color:#ffe27a}@keyframes ring{25%{rotate:18deg}75%{rotate:-18deg}}
+.tgb{text-align:center;padding:10px;margin-bottom:8px;border-radius:16px;background:#0e3a5c;border:2px solid #38b6ff}.tgb a{display:inline-block;color:#fff;background:#229ed9;border-radius:99px;padding:12px 18px;margin:4px;text-decoration:none;font-weight:900}.tgb small{display:block}
 @media(prefers-reduced-motion:reduce){#cut{display:none}*{animation:none!important}}
 </style></head><body><main id="m"></main><div id="over" hidden></div><button id="snd" aria-label="Ovoz">🔊</button><button id="auto" hidden></button>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -515,12 +516,13 @@ function draw(){
   h+=`<div class="box">${s.phase=='locked'?'🔒 Guruhlar tasdiqlandi. O‘yin tez orada boshlanadi!':s.me.reason=='rad'?'Guruhingiz o‘zgarmadi. Omad!':s.me.agreed===false?'✋ E’tirozingiz boshlovchiga yuborildi.':'Boshlovchi tasdiqlashini kuting.'}</div>`;
  }else h+=`<div class="box">Qo‘shildingiz! Guruhlar tuzilishini kuting. Qatnashchilar: ${ps.length}</div>`;
  if(host&&s.phase=='locked')h+='<div class="box" id="start">Yuklanmoqda…</div>';
- const idle=ps.filter(p=>!p.grp);if(grouped&&idle.length)h+=`<div class="box">💤 Nofaol (qaytsa, guruhga qo‘shiladi): ${idle.map(p=>esc(p.name)).join(', ')}</div>`;
+ const idle=ps.filter(p=>!p.grp);if(grouped&&idle.length)h+=`<div class="box">💤 Nofaol (qaytsa, guruhga qo‘shiladi): ${idle.map(p=>esc(p.name)).join(', ')}${host?' <button class="go" data-ring="1">🔔 Chaqirish</button>':''}</div>`;
  h+=grouped?`<div class="grid">${sizes.map((n,i)=>`<div class="box team" data-g="${i+1}" style="--c:${C[i]}"><h3>${i+1}-guruh · ${n}</h3>${ps.filter(p=>p.grp==i+1).map(card).join('')}</div>`).join('')}</div>`:ps.map(card).join('');
  m.innerHTML=h;bind();if($('start'))starter().catch(fail);
 }
 function bind(){
  const q=s=>m.querySelectorAll(s);
+ q('[data-ring]').forEach(b=>b.onclick=ring);
  if($('qr')&&window.QRCode)new QRCode($('qr'),{text:url(),width:400,height:400});
  if($('copy'))$('copy').onclick=()=>navigator.clipboard.writeText(url());
  if($('tg'))$('tg').onclick=()=>open('https://t.me/share/url?url='+encodeURIComponent(url())+'&text='+encodeURIComponent('Zakovat Shtab o‘yiniga qo‘shiling!'));
@@ -572,6 +574,18 @@ async function tick(){
 }
 // ===== chaqirish, sanoq va boshlanish ogohlantirishi =====
 let lastCall=0,prevPhase=null,cdBeep='';
+const FNU='https://tdqxrkbvizgwkmooixgt.supabase.co/functions/v1/taklif';
+async function fnc(o,auth){const f=new FormData();for(const k in o)f.append(k,o[k]);
+ const head=auth?{Authorization:'Bearer '+(await sb.auth.getSession()).data.session.access_token}:{};
+ const x=await fetch(FNU,{method:'POST',headers:head,body:f}),j=await x.json().catch(()=>({}));if(!x.ok)throw new Error(j.error||'Server funksiyasi xatosi');return j}
+// ekrani o'chgan o'quvchilarga shaxsiy Telegram xabari; keyin xohlasa guruhga ham
+async function ring(){try{const j=await fnc({action:'ring',code},true);
+ if(confirm(`📲 Nofaol: ${j.away}, shaxsiy xabar ketdi: ${j.sent}.\nGuruhga ham chaqiruv yuborilsinmi?`))await callGroup()}catch(e){fail(e.message)}}
+// o'quvchi: botda Start bosib, shaxsiy chaqiruvga rozi bo'ladi
+let bindT=0,bound=false;
+async function bindCheck(manual){if(bound||!token)return;try{const j=await fnc({action:'bind',token});bound=!!j.ok;
+ const b=$('tgb');if(bound){if(b)b.innerHTML='✅ Chaqiruv yoqildi: telefon o‘chsa ham Telegramdan xabar keladi'}else if(manual)fail('Botda hali Start bosilmagan')}catch(e){if(manual)fail(e.message)}}
+addEventListener('visibilitychange',()=>{if(!document.hidden&&bindT&&!bound)setTimeout(bindCheck,800)});
 async function callGroup(){
  if(Date.now()-lastCall<60000)return fail('Chaqiruvni 1 daqiqada bir marta yuboring');
  try{const s=(await sb.auth.getSession()).data.session,send=async o=>{const f=new FormData();for(const k in o)f.append(k,o[k]);
@@ -590,7 +604,7 @@ addEventListener('pointerdown',()=>{if(!host)navigator.wakeLock?.request('screen
 // ===== kutish zali: umumiy chat =====
 let lobSeen=null,lobParty=false;
 const lobBox=()=>{let e=$('lob');if(e)return e;e=document.createElement('section');e.id='lob';
- e.innerHTML=`<div class="box lobbox"><div id="lcd" hidden></div>${host?'<div class="rx"><button id="lcall" class="go">🔔 Chaqirish</button>'+[1,3,5].map(n=>`<button data-cd="${n}">⏳ ${n} daq</button>`).join('')+'<button data-cd="0">✖</button></div>':''}<b>💬 Kutish zali</b><small> Hurmat bilan yozing, ustoz suhbatni ko‘rib turadi.</small><div id="lpin"></div>
+ e.innerHTML=`<div class="box lobbox"><div id="lcd" hidden></div>${host?'<div class="rx"><button id="lcall" class="go">🔔 Chaqirish</button>'+[1,3,5].map(n=>`<button data-cd="${n}">⏳ ${n} daq</button>`).join('')+'<button data-cd="0">✖</button></div>':'<div id="tgb" class="tgb"><a href="https://t.me/zakovatshow_uz_bot?start='+token+'" target="_blank" rel="noopener" id="tgon">🔔 Telefonim o‘chsa ham chaqiring</a><button id="tgchk">✔ Start bosdim</button><small>Telegram ochiladi, <b>Start</b> ni bosing</small></div>'}<b>💬 Kutish zali</b><small> Hurmat bilan yozing, ustoz suhbatni ko‘rib turadi.</small><div id="lpin"></div>
  <div class="meter"><i id="lbar"></i><span id="lcnt"></span></div><div id="llog"></div>
  <div class="rx">${['👏','❤️','🔥','🚀','😄'].map(x=>`<button data-rx="${x}">${x}</button>`).join('')}${host?'<button id="llock"></button>':['👋 Salom!','💪 Tayyorman!','🔥 Omad!'].map(x=>`<button data-q="${x}">${x}</button>`).join('')}</div>
  <div class="say"><input id="lin" maxlength="80" placeholder="Xabar yozing">${host?'<button id="lpinb" title="E’lon qilib qadash">📌</button>':''}<button id="lsend" class="go">➤</button></div><small id="lerr"></small></div>`;
@@ -599,7 +613,8 @@ const lobBox=()=>{let e=$('lob');if(e)return e;e=document.createElement('section
  $('lsend').onclick=async()=>{const i=$('lin');if(i.value.trim()&&await say(i.value))i.value=''};$('lin').onkeydown=x=>{if(x.key=='Enter')$('lsend').click()};
  e.querySelectorAll('[data-rx]').forEach(b=>b.onclick=()=>{floatUp(b.dataset.rx);say(null,b.dataset.rx)});
  e.querySelectorAll('[data-q]').forEach(b=>b.onclick=async()=>{if(b.dataset.q.includes('Tayyor'))await rpc('sh_ready',{p_token:token}).catch(fail);say(b.dataset.q)});
- if(host){$('lcall').onclick=callGroup;e.querySelectorAll('[data-cd]').forEach(b=>b.onclick=async()=>{try{await rpc('sh_countdown',{p_code:code,p_min:+b.dataset.cd})}catch(x){fail(x)}lobby()});
+ if(!host){$('tgon').onclick=()=>bindT=1;$('tgchk').onclick=()=>bindCheck(true);bindCheck()}
+ if(host){$('lcall').onclick=ring;e.querySelectorAll('[data-cd]').forEach(b=>b.onclick=async()=>{try{await rpc('sh_countdown',{p_code:code,p_min:+b.dataset.cd})}catch(x){fail(x)}lobby()});
   $('llock').onclick=()=>mod('lock');$('lpinb').onclick=()=>{mod('pin',null,$('lin').value);$('lin').value=''}}
  return e};
 const mod=async(p_action,p_id,p_txt)=>{try{await rpc('sh_lmod',{p_code:code,p_action,p_id,p_txt})}catch(x){fail(x)}lobby()};
@@ -625,6 +640,7 @@ async function lobby(){
  lobby.t=setTimeout(lobby,1600);
 }
 function join(){
+ if(code&&P.get('t')){localStorage.setItem('sh_'+code,P.get('t'));history.replaceState(0,'','?code='+code)}
  token=code&&localStorage.getItem('sh_'+code);if(token)return tick();
  let av='🦁';
  m.innerHTML=`<h1>🧠 Online Zakovat</h1><div class="box"><input id="c" inputmode="numeric" placeholder="O‘yin kodi" value="${esc(code||'')}"><br><input id="n" maxlength="30" placeholder="Ism va familiya"><div class="em">${['🦁','🦊','🐼','🐯','🦅','🐬','🚀','⚽','🎸','🌟','🧠','👑'].map((e,i)=>`<button class="${i?'':'on'}">${e}</button>`).join('')}</div><button class="go" id="j">Qo‘shilish</button></div>`;
