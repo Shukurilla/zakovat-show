@@ -102,6 +102,8 @@ main{padding-bottom:70px}
 .msg.tch{background:#5a4310;border:1px solid #ffd84d}.pin{margin-top:8px;padding:10px;border-radius:14px;background:linear-gradient(#fff6c4,#ffe27a);color:#1b1440;font-weight:900;animation:pop .5s}.md button{padding:0 5px;margin:0 1px;font-size:12px}
 .meter{position:relative;height:24px;margin-top:8px;border-radius:99px;background:#ffffff18;overflow:hidden}.meter i{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,#22b573,#7dffa8);transition:width .6s}.meter span{position:relative;display:block;text-align:center;font-size:13px;line-height:24px}
 .rx{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}.rx button{margin:0;padding:6px 10px}.fl{position:fixed;bottom:20px;z-index:12;font-size:38px;font-style:normal;pointer-events:none;animation:flup 2.5s ease-out forwards}@keyframes flup{to{translate:0 -75vh;opacity:0;scale:1.6}}
+#lcd{text-align:center;padding:8px;margin-bottom:8px;border-radius:16px;background:#1b1150;border:2px solid #ffd84d}#lcd b{display:block;font-size:44px;color:#ffe27a;font-variant-numeric:tabular-nums}#lcd.hot{animation:pop .5s infinite;border-color:#ff5d6c}
+#go_{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:#070d1cf2;text-align:center;animation:pop .4s}#go_ span{display:block;font-size:110px;animation:ring .5s infinite}#go_ b{font-size:34px;color:#ffe27a}@keyframes ring{25%{rotate:18deg}75%{rotate:-18deg}}
 @media(prefers-reduced-motion:reduce){#cut{display:none}*{animation:none!important}}
 </style></head><body><main id="m"></main><div id="over" hidden></div><button id="snd" aria-label="Ovoz">🔊</button><button id="auto" hidden></button>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -513,6 +515,7 @@ function draw(){
   h+=`<div class="box">${s.phase=='locked'?'🔒 Guruhlar tasdiqlandi. O‘yin tez orada boshlanadi!':s.me.reason=='rad'?'Guruhingiz o‘zgarmadi. Omad!':s.me.agreed===false?'✋ E’tirozingiz boshlovchiga yuborildi.':'Boshlovchi tasdiqlashini kuting.'}</div>`;
  }else h+=`<div class="box">Qo‘shildingiz! Guruhlar tuzilishini kuting. Qatnashchilar: ${ps.length}</div>`;
  if(host&&s.phase=='locked')h+='<div class="box" id="start">Yuklanmoqda…</div>';
+ const idle=ps.filter(p=>!p.grp);if(grouped&&idle.length)h+=`<div class="box">💤 Nofaol (qaytsa, guruhga qo‘shiladi): ${idle.map(p=>esc(p.name)).join(', ')}</div>`;
  h+=grouped?`<div class="grid">${sizes.map((n,i)=>`<div class="box team" data-g="${i+1}" style="--c:${C[i]}"><h3>${i+1}-guruh · ${n}</h3>${ps.filter(p=>p.grp==i+1).map(card).join('')}</div>`).join('')}</div>`:ps.map(card).join('');
  m.innerHTML=h;bind();if($('start'))starter().catch(fail);
 }
@@ -558,7 +561,8 @@ async function tick(){
  clearTimeout(tick.t);
  try{const s=await rpc('sh_live',{p_code:code,p_token:token,p_have:Q?Q.i:-1});
   if(!s){if(!host){localStorage.removeItem('sh_'+code);return join()}m.innerHTML='<div class="box">O‘yin topilmadi.</div>';return}
-  S=s;if(s.phase=='lobby'){if(!$('lob'))lobby()}else $('lob')?.remove();
+  S=s;if(!host&&prevPhase&&prevPhase!=s.phase){if(prevPhase=='lobby')startAlert('Guruhlar tuzildi, kiring!');else if(prevPhase=='locked'&&s.phase=='spin')startAlert('Zakovat boshlandi!')}prevPhase=s.phase;
+  if(s.phase=='lobby'){if(!$('lob'))lobby()}else $('lob')?.remove();
   if(!['lobby','consent','locked'].includes(s.phase)){play(s);extras(s);autoRun(s);fitAll();tick.t=setTimeout(tick,s.phase=='reveal'?400:850);return}
   const k=JSON.stringify([s.title,s.phase,s.groups,s.left>0,s.me,s.players,sel]);
   if(k!=last&&!drag){last=k;if(host&&s.phase!='lobby'&&!tick.g){G=s.groups;tick.g=1}draw()}
@@ -566,10 +570,27 @@ async function tick(){
  }catch(e){console.warn(e)}
  tick.t=setTimeout(tick,1300);
 }
-// ===== kutish zali: umumiy chat (o'yin boshlanguncha) =====
+// ===== chaqirish, sanoq va boshlanish ogohlantirishi =====
+let lastCall=0,prevPhase=null,cdBeep='';
+async function callGroup(){
+ if(Date.now()-lastCall<60000)return fail('Chaqiruvni 1 daqiqada bir marta yuboring');
+ try{const s=(await sb.auth.getSession()).data.session,send=async o=>{const f=new FormData();for(const k in o)f.append(k,o[k]);
+   const x=await fetch('https://tdqxrkbvizgwkmooixgt.supabase.co/functions/v1/taklif',{method:'POST',headers:{Authorization:'Bearer '+s.access_token},body:f}),j=await x.json().catch(()=>({}));if(!x.ok)throw new Error(j.error||'Server funksiyasi xatosi');return j};
+  const gs=(await send({action:'groups'})).groups;if(!gs.length)return fail('Avval 📣 Taklifnoma oynasida guruh ulang');
+  let g=gs[0];if(gs.length>1){const n=prompt('Qaysi guruhga?\n'+gs.map((x,i)=>(i+1)+'. '+x.title).join('\n'),'1');g=gs[n-1];if(!g)return}
+  if(!confirm(`“${g.title}” guruhiga chaqiruv yuborilsinmi?`))return;
+  await send({action:'call',chat:g.chat_id,url:url(),text:`🔔 ${S.title} boshlanyapti!\nKod: ${code}\nHoziroq kiring, o‘rningiz kutib turibdi!`});lastCall=Date.now();alert('✅ Chaqiruv yuborildi')}catch(e){fail(e.message)}}
+function startAlert(text){
+ const d=document.createElement('div');d.id='go_';d.innerHTML=`<div><span>🔔</span><b>${text}</b></div>`;d.onclick=()=>d.remove();document.body.append(d);setTimeout(()=>d.remove(),4000);
+ navigator.vibrate?.([400,150,400,150,600]);tune([784,988,1175,1568,1175,1568],.14,.3,'square',.12);
+ if(document.hidden){const old=document.title;let n=0;const t=setInterval(()=>{document.title=n++%2?old:'🔔 '+text;if(!document.hidden||n>40){clearInterval(t);document.title=old}},700)}
+}
+// o'quvchi ekrani kutish paytida o'chib qolmasin
+addEventListener('pointerdown',()=>{if(!host)navigator.wakeLock?.request('screen').catch(()=>{})});
+// ===== kutish zali: umumiy chat =====
 let lobSeen=null,lobParty=false;
 const lobBox=()=>{let e=$('lob');if(e)return e;e=document.createElement('section');e.id='lob';
- e.innerHTML=`<div class="box lobbox"><b>💬 Kutish zali</b><small> Hurmat bilan yozing, ustoz suhbatni ko‘rib turadi.</small><div id="lpin"></div>
+ e.innerHTML=`<div class="box lobbox"><div id="lcd" hidden></div>${host?'<div class="rx"><button id="lcall" class="go">🔔 Chaqirish</button>'+[1,3,5].map(n=>`<button data-cd="${n}">⏳ ${n} daq</button>`).join('')+'<button data-cd="0">✖</button></div>':''}<b>💬 Kutish zali</b><small> Hurmat bilan yozing, ustoz suhbatni ko‘rib turadi.</small><div id="lpin"></div>
  <div class="meter"><i id="lbar"></i><span id="lcnt"></span></div><div id="llog"></div>
  <div class="rx">${['👏','❤️','🔥','🚀','😄'].map(x=>`<button data-rx="${x}">${x}</button>`).join('')}${host?'<button id="llock"></button>':['👋 Salom!','💪 Tayyorman!','🔥 Omad!'].map(x=>`<button data-q="${x}">${x}</button>`).join('')}</div>
  <div class="say"><input id="lin" maxlength="80" placeholder="Xabar yozing">${host?'<button id="lpinb" title="E’lon qilib qadash">📌</button>':''}<button id="lsend" class="go">➤</button></div><small id="lerr"></small></div>`;
@@ -578,7 +599,8 @@ const lobBox=()=>{let e=$('lob');if(e)return e;e=document.createElement('section
  $('lsend').onclick=async()=>{const i=$('lin');if(i.value.trim()&&await say(i.value))i.value=''};$('lin').onkeydown=x=>{if(x.key=='Enter')$('lsend').click()};
  e.querySelectorAll('[data-rx]').forEach(b=>b.onclick=()=>{floatUp(b.dataset.rx);say(null,b.dataset.rx)});
  e.querySelectorAll('[data-q]').forEach(b=>b.onclick=async()=>{if(b.dataset.q.includes('Tayyor'))await rpc('sh_ready',{p_token:token}).catch(fail);say(b.dataset.q)});
- if(host){$('llock').onclick=()=>mod('lock');$('lpinb').onclick=()=>{mod('pin',null,$('lin').value);$('lin').value=''}}
+ if(host){$('lcall').onclick=callGroup;e.querySelectorAll('[data-cd]').forEach(b=>b.onclick=async()=>{try{await rpc('sh_countdown',{p_code:code,p_min:+b.dataset.cd})}catch(x){fail(x)}lobby()});
+  $('llock').onclick=()=>mod('lock');$('lpinb').onclick=()=>{mod('pin',null,$('lin').value);$('lin').value=''}}
  return e};
 const mod=async(p_action,p_id,p_txt)=>{try{await rpc('sh_lmod',{p_code:code,p_action,p_id,p_txt})}catch(x){fail(x)}lobby()};
 function floatUp(x){const e=document.createElement('i');e.className='fl';e.textContent=x;e.style.left=10+Math.random()*75+'vw';document.body.append(e);setTimeout(()=>e.remove(),2600);tone(600+Math.random()*500,0,.1,'sine',.06)}
@@ -587,6 +609,8 @@ async function lobby(){
  if(!S||S.phase!='lobby'){$('lob')?.remove();return}
  try{const d=await rpc('sh_lobby',{p_code:code,p_token:token});if(d&&S.phase=='lobby'){lobBox();
   const set=(id,h)=>{const e=$(id);if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h;return e}};
+ const cd=$('lcd'),n=d.start==null?null:Math.max(0,Math.ceil(d.start));cd.hidden=n==null;
+  if(n!=null){cd.innerHTML=n?`<small>O‘yin boshlanishiga</small><b>${n/60|0}:${String(n%60).padStart(2,'0')}</b>`:'<b>🚀 Boshlanmoqda!</b>';cd.classList.toggle('hot',n<=10);if(n<=10&&n&&cdBeep!=n){cdBeep=n;tone(880,0,.12,'square',.07);navigator.vibrate?.(60)}}
   set('lpin',d.pin?`<div class="pin">📌 ${esc(d.pin)}${host?' <button data-unpin="1">×</button>':''}</div>`:'');
   const pct=d.total?Math.round(d.ready*100/d.total):0;$('lbar').style.width=pct+'%';$('lcnt').textContent=`🔋 Tayyor: ${d.ready}/${d.total}`;
   if(pct==100&&d.total>1&&!lobParty){lobParty=true;confetti();tune([523,659,784,1047],.1,.3)}if(pct<100)lobParty=false;
